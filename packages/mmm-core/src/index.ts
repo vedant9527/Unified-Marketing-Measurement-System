@@ -15,3 +15,4 @@ export * from './payload.ts';
 export * from './validator.ts';
 export * from './analyst.ts';
 export * from './analyst-http.ts';
+export * from './copilot.ts';

@@ -3,6 +3,9 @@
  * in the Vercel Edge function, the Vite dev server and the tests.
  *
  * GET  -> { live, reason? }  (is the live analyst available right now)
+ * POST { mode: "copilot", question, scenario, calibrated } -> JSON:
+ *   { source: "live", kind: "proposal", args, model } | { source: "live", kind: "none", reason }
+ *   | { source: "saved", reason }   (the visitor gets the phrase hints instead)
  * POST { question, scenario, calibrated } -> text/event-stream:
  *   event: status  { stage: "thinking" }
  *   event: delta   { text }            (only validated, filled-in text)
@@ -15,7 +18,8 @@
  * the worst case of a spent free quota is the saved memo, never a bill.
  */
 import { z } from 'zod';
-import { ANALYST_DEFAULTS, DECLINE_TEXT, askAnalyst, nimClient, type AnalystOutcome, type Complete } from './analyst.ts';
+import { ANALYST_DEFAULTS, DECLINE_TEXT, askAnalyst, nimClient, screenQuestion, type AnalystOutcome, type Complete } from './analyst.ts';
+import { askCopilot, type CopilotParse } from './copilot.ts';
 import type { Results } from './schema.ts';
 
 export type Env = Record<string, string | undefined>;
@@ -99,6 +103,7 @@ export function createAnalystHandler(opts: HandlerOptions) {
     question: z.string().trim().min(3).max(ANALYST_DEFAULTS.maxQuestionChars),
     scenario: z.enum(ids),
     calibrated: z.boolean(),
+    mode: z.enum(['ask', 'copilot']).default('ask'),
   });
 
   const enabled = (env.ANALYST_ENABLED ?? 'true').toLowerCase() !== 'false';
@@ -117,6 +122,7 @@ export function createAnalystHandler(opts: HandlerOptions) {
   const globalDaily = num(env.ANALYST_GLOBAL_DAILY, 800);
 
   const cache = new Map<string, { at: number; outcome: AnalystOutcome }>();
+  const copilotCache = new Map<string, { at: number; parse: CopilotParse; model?: string }>();
   const breaker = new Map<string, number>(); // model -> open until
 
   const openModels = () => models.filter((m) => (breaker.get(m) ?? 0) <= now());
@@ -214,8 +220,20 @@ export function createAnalystHandler(opts: HandlerOptions) {
     if (!st.live) return json(503, { reason: st.reason });
 
     const cacheKey = `${parsed.scenario}|${parsed.calibrated ? 1 : 0}|${normalizeQuestion(parsed.question)}`;
-    const hit = cache.get(cacheKey);
-    if (hit && now() - hit.at < CACHE_TTL_MS) return stream(Promise.resolve(hit.outcome));
+    const copilotReply = (p: CopilotParse, model?: string) =>
+      p.kind === 'proposal'
+        ? json(200, { source: 'live', kind: 'proposal', args: p.args, model })
+        : p.kind === 'none'
+          ? json(200, { source: 'live', kind: 'none', reason: p.reason })
+          : json(200, { source: 'saved', reason: 'invalid' });
+    if (parsed.mode === 'copilot') {
+      if (screenQuestion(parsed.question) === 'decline') return copilotReply({ kind: 'none', reason: 'not a budget change' });
+      const chit = copilotCache.get(cacheKey);
+      if (chit && now() - chit.at < CACHE_TTL_MS) return copilotReply(chit.parse, chit.model);
+    } else {
+      const hit = cache.get(cacheKey);
+      if (hit && now() - hit.at < CACHE_TTL_MS) return stream(Promise.resolve(hit.outcome));
+    }
 
     const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
     const ipHash = await sha256(`${salt}:${ip}`);
@@ -223,6 +241,17 @@ export function createAnalystHandler(opts: HandlerOptions) {
     if (!(await sharedCapsOk(ipHash))) return json(429, { reason: 'quota' }, { 'retry-after': '3600' });
 
     const result = opts.results.scenarios.find((s) => s.id === parsed.scenario)!;
+    if (parsed.mode === 'copilot') {
+      const r = await askCopilot({ text: parsed.question, channels: result.channels, complete: complete!, models: openModels() });
+      for (const a of r.attempts) if (a.status && BREAKER_STATUSES.has(a.status)) breaker.set(a.model, now() + BREAKER_MS);
+      if (r.parse.kind === 'invalid') {
+        const reason = r.attempts.some((a) => a.invalid) ? 'invalid' : r.attempts.some((a) => a.status) ? 'upstream' : 'timeout';
+        return json(200, { source: 'saved', reason });
+      }
+      if (copilotCache.size >= CACHE_MAX) copilotCache.delete(copilotCache.keys().next().value!);
+      copilotCache.set(cacheKey, { at: now(), parse: r.parse, model: r.model });
+      return copilotReply(r.parse, r.model);
+    }
     const outcomeP = askAnalyst({ question: parsed.question, result, calibrated: parsed.calibrated, complete: complete!, models: openModels(), now }).then(
       (outcome) => {
         for (const a of outcome.attempts) if (a.status && BREAKER_STATUSES.has(a.status)) breaker.set(a.model, now() + BREAKER_MS);

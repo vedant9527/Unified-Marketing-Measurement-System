@@ -2,8 +2,8 @@
 import { budgetBounds, optimize, simulate, type DrawCurves } from '@overclaim/mmm-core/optimize';
 
 export type WorkerRequest =
-  | { id: number; type: 'plan'; scenario: string; calibrated: boolean; totalPct: number; frozen: boolean[]; shifts: number[] | null }
-  | { id: number; type: 'cancel' };
+  | { id: number; type: 'plan'; lane?: string; scenario: string; calibrated: boolean; totalPct: number; frozen: boolean[]; shifts: number[] | null }
+  | { id: number; type: 'cancel'; lane?: string };
 
 export interface PlanReply {
   id: number;
@@ -31,19 +31,18 @@ const load = (s: string) => {
 };
 const toCurves = (d: number[][][]): DrawCurves[] => d.map((draw) => draw.map(([beta, theta, K, s]) => ({ beta, theta, K, s })));
 
-let latest = 0;
+/** Latest request id per lane: the Plan and a Copilot preview run side by side. */
+const latest = new Map<string, number>();
 
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const msg = e.data;
-  if (msg.type === 'cancel') {
-    latest = msg.id;
-    return;
-  }
-  latest = msg.id;
+  const lane = msg.lane ?? 'main';
+  latest.set(lane, msg.id);
+  if (msg.type === 'cancel') return;
   try {
     (self as unknown as Worker).postMessage({ id: msg.id, type: 'progress', stage: 'loading draws' } satisfies WorkerReply);
     const file = await load(msg.scenario);
-    if (msg.id !== latest) return;
+    if (msg.id !== latest.get(lane)) return;
     const curves = toCurves(msg.calibrated ? file.calibrated : file.uncalibrated);
     const x0 = file.x0;
     const W0 = x0.reduce((a, b) => a + b, 0);
@@ -59,7 +58,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       plan = optimize(curves, bounds);
     }
     const move = simulate(curves, x0, plan);
-    if (msg.id !== latest) return;
+    if (msg.id !== latest.get(lane)) return;
     (self as unknown as Worker).postMessage({ id: msg.id, type: 'result', x0, plan, lo: bounds.lo, hi: bounds.hi, total: bounds.total, move } satisfies WorkerReply);
   } catch (err) {
     (self as unknown as Worker).postMessage({ id: msg.id, type: 'error', message: String(err) } satisfies WorkerReply);

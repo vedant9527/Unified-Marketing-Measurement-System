@@ -89,3 +89,24 @@ export function fallbackNote(reason: string): string {
       return 'The live answer could not be completed.';
   }
 }
+
+export type CopilotLive =
+  | { source: 'live'; kind: 'proposal'; args: import('@overclaim/mmm-core/copilot').Reallocation; model?: string }
+  | { source: 'live'; kind: 'none'; reason: string }
+  | { source: 'saved'; reason: string };
+
+/** Asks the model to turn a request into simulate_reallocation arguments. Nothing is applied here. */
+export async function askCopilotLive(body: { question: string; scenario: string; calibrated: boolean }): Promise<CopilotLive> {
+  try {
+    const res = await fetch('/api/analyst', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ ...body, mode: 'copilot' }),
+    });
+    const j = (await res.json().catch(() => ({}))) as Partial<CopilotLive> & { reason?: string };
+    if (!res.ok) return { source: 'saved', reason: j.reason ?? `http_${res.status}` };
+    return j as CopilotLive;
+  } catch {
+    return { source: 'saved', reason: 'network' };
+  }
+}

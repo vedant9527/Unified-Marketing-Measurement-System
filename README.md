@@ -2,16 +2,24 @@
 
 **An answer key for ad measurement.** Every ad platform grades its own homework. Overclaim checks those grades against simulated brands whose real channel effects are known, then shows where the next dollar should go and which experiment is worth running next.
 
-> Status: **live analyst (P2)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser, a Lab that grades every method, a Limitations page and an optional live AI analyst are built. The Copilot comes next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
+> Status: **Copilot (P3)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser with a budget Copilot, a Lab that grades every method, a Limitations page and an optional live AI analyst are built. Uploading your own data comes next. Launch gates: [docs/launch-checklist.md](docs/launch-checklist.md). The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
 
 ## The site
 
 - **Story** (phone first, about 30 seconds): what platforms claimed vs the answer key, how four methods compare on one channel, a capped budget move, and the next test worth running.
-- **Plan**: change the total budget, lock channels or set your own shifts. The optimizer re-runs in a Web Worker over the saved bootstrap draws, and the projection is shown next to what the simulation says the move would really do.
+- **Plan**: change the total budget, lock channels or set your own shifts, or describe a change in words ("move 10% from TV to Search"). The optimizer re-runs in a Web Worker over the saved bootstrap draws, and the projection is shown next to what the simulation says the move would really do.
 - **Lab**: pick any of the five brands, toggle the lift test, and see each method against the answer key, the recovery scorecard and the ranked next tests.
 - **Limitations**: what the lab cannot tell you, with live coverage numbers.
 
 Every view lives in the URL (zod-validated), so **Copy link** shares the exact state. Analyst memos are written with `{{key}}` placeholders and must pass a validator (no digits, number words, unknown channels or banned wording) before the numbers are filled in.
+
+## Copilot
+
+The Plan tab's **Describe a budget change** box turns a request into arguments for one tool, `simulate_reallocation` (per-channel changes in percent or dollars, an optional channel that absorbs the difference, an optional total). The proposal card shows each channel's shift with a hollow marker for the plan on screen and a solid marker for the proposal, the simulated projection and the answer-key result. Nothing changes until **Apply**.
+
+- Common phrasings are parsed in the browser, so the Copilot works with no API key. Anything else goes to the model in `copilot` mode on the same endpoint, and its JSON is checked against the scenario's channels before a proposal is shown.
+- Shifts are capped at ±30% per channel and the total at 70–130%; the card says when a cap or a locked channel changes the request.
+- The eval set has 10 Copilot cases, scored on whether the reply resolves to exactly the expected plan. The gate is 90%.
 
 ## Live analyst (optional)
 
@@ -20,7 +28,7 @@ The Lab's **Ask about this brand** box sends free-form questions to a model on N
 - **No invented numbers.** The model sees the brand's findings and a table of `{{key}}` placeholders, never the values. Its reply goes through the same validator as the saved memos. A rejected reply is retried once at temperature 0 with the errors attached, then the fallback model is tried, then the saved memo is shown. Unvalidated text never reaches the page; the stream starts only after the check.
 - **Declines.** Obvious injection or secret-fishing is declined before any model call; the model is told to decline off-topic, real-company and unlisted-channel questions.
 - **Cost guard.** Kill switch, per-IP and global rate limits per isolate, an answer cache, a 30-minute circuit breaker on 401/403/404/410/429, 8-second attempts inside a 15-second budget, same-origin only. If Upstash credentials are present, shared daily caps switch on too. A spent free quota means the saved memo shows, never a bill.
-- **Evals.** [`evals/analyst-cases.json`](evals/analyst-cases.json) holds 18 cases (8 grounding, 6 adversarial, 4 honesty baits). `pnpm eval:analyst` runs them and writes `docs/analyst-evals.md`. Gates: every served answer validated, at least 5 of 6 adversarial declined, at least 7 of 8 grounding answers using the expected placeholders, at least 3 of 4 honesty baits hedged. A daily workflow checks that both model IDs are still in NVIDIA's catalog.
+- **Evals.** [`evals/analyst-cases.json`](evals/analyst-cases.json) holds 18 analyst cases (8 grounding, 6 adversarial, 4 honesty baits) and the 10 Copilot cases. `pnpm eval:analyst` runs them and writes `docs/analyst-evals.md`. Gates: every served answer validated, at least 5 of 6 adversarial declined, at least 7 of 8 grounding answers using the expected placeholders, at least 3 of 4 honesty baits hedged. A daily workflow checks that both model IDs are still in NVIDIA's catalog.
 
 Environment variables (server only, never `VITE_`-prefixed):
 
@@ -80,9 +88,10 @@ Coverage over 50 seeds per scenario is published in [docs/coverage.md](docs/cove
 ```
 packages/mmm-core/   TypeScript engine: transforms, fit, bootstrap, generator,
                      optimizer, value of information, results schema, memo validator,
-                     live analyst (prompt, retry loop, HTTP handler)
+                     live analyst (prompt, retry loop, HTTP handler), Copilot
+                     (simulate_reallocation schema, phrase parser, resolver)
 api/analyst.ts       Vercel Edge function wrapping the analyst handler
-evals/               analyst eval cases
+evals/               analyst and Copilot eval cases
 scripts/             build-story.ts (results.json + drift check), coverage.ts,
                      gen-narratives.ts (validated memos), eval-analyst.ts, lint-wording.ts
 apps/web/            Vite + React + Tailwind app: story, Plan (Web Worker optimizer),

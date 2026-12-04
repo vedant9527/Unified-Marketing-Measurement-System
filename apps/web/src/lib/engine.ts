@@ -18,7 +18,7 @@ function getWorker(): Worker {
 let nextId = 1;
 
 /** Runs the optimizer and simulation off the main thread; keeps only the latest answer. */
-export function usePlan(req: PlanRequest): { result: PlanReply | null; busy: boolean; error: string | null } {
+export function usePlan(req: PlanRequest | null, lane = 'main'): { result: PlanReply | null; busy: boolean; error: string | null } {
   const [result, setResult] = useState<PlanReply | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +26,11 @@ export function usePlan(req: PlanRequest): { result: PlanReply | null; busy: boo
   const key = JSON.stringify(req);
 
   useEffect(() => {
+    if (!req) {
+      setResult(null);
+      setBusy(false);
+      return;
+    }
     const w = getWorker();
     const id = nextId++;
     current.current = id;
@@ -42,7 +47,7 @@ export function usePlan(req: PlanRequest): { result: PlanReply | null; busy: boo
       }
     };
     w.addEventListener('message', onMsg);
-    const t = window.setTimeout(() => w.postMessage({ id, type: 'plan', ...req }), 60);
+    const t = window.setTimeout(() => w.postMessage({ id, type: 'plan', lane, ...req }), 60);
     return () => {
       window.clearTimeout(t);
       w.removeEventListener('message', onMsg);

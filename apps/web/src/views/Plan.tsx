@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Dumbbell } from '../charts/Dumbbell.tsx';
 import { SatCurve } from '../charts/SatCurve.tsx';
 import { channelColor } from '../charts/primitives.tsx';
+import { answerKeyDelta } from '../lib/answerKey.ts';
 import { useMemoData, useResults } from '../lib/data.ts';
 import { usePlan } from '../lib/engine.ts';
 import { pct, share, usd } from '../lib/format.ts';
 import { SCENARIOS, type ScenarioId } from '../lib/url.ts';
 import { AnalystCard } from './Analyst.tsx';
+import { Copilot } from './Copilot.tsx';
 
 interface Props {
   scenario: ScenarioId;
@@ -30,23 +32,7 @@ export function Plan({ scenario, calibrated, budgetPct, shifts, onChange }: Prop
   const x0 = result?.x0 ?? sc?.spend.weekly;
 
   // simulated answer key for this plan (interpolated on the exported true curves)
-  let trueDelta: number | null = null;
-  if (sc && plan && x0 && fit) {
-    const at = (c: number, xv: number) => {
-      const xs = fit.curves[c].x;
-      const ys = sc.truth.curves[c];
-      for (let i = 1; i < xs.length; i++) if (xv <= xs[i]) return ys[i - 1] + ((xv - xs[i - 1]) / (xs[i] - xs[i - 1] || 1)) * (ys[i] - ys[i - 1]);
-      const n = xs.length - 1;
-      return ys[n] + ((xv - xs[n]) * (ys[n] - ys[n - 1])) / (xs[n] - xs[n - 1] || 1);
-    };
-    let before = 0;
-    let after = 0;
-    x0.forEach((v, c) => {
-      before += at(c, v);
-      after += at(c, plan[c]);
-    });
-    trueDelta = (after - before) / before;
-  }
+  const trueDelta = sc && plan && x0 && fit ? answerKeyDelta(sc, fit, x0, plan) : null;
   const W0 = x0?.reduce((a, b) => a + b, 0) ?? 0;
 
   return (
@@ -61,6 +47,22 @@ export function Plan({ scenario, calibrated, budgetPct, shifts, onChange }: Prop
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <div className="space-y-5">
+          {sc && fit && plan && x0 && (
+            <Copilot
+              sc={sc}
+              fit={fit}
+              calibrated={calibrated}
+              budgetPct={budgetPct}
+              frozen={frozen}
+              x0={x0}
+              currentPlan={plan}
+              currentP50={result?.move.deltaPct.p50 ?? null}
+              onApply={(a, b) => {
+                setAdvanced(true);
+                onChange({ a, b });
+              }}
+            />
+          )}
           <div className="rounded-lg border border-rule p-4">
             <label htmlFor="budget" className="flex items-baseline justify-between text-[14px]">
               <span className="font-medium">Total weekly budget</span>
