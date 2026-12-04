@@ -141,6 +141,13 @@ export function Limitations({ onView }: { onView: (v: View) => void }) {
           </p>
         </Item>
 
+        <Item title="Your data is fitted, not graded">
+          <p>
+            An uploaded file gets ranges, a capped plan and a test ranking from a quicker fit (fewer resampling draws, a narrower search). There is no
+            answer key for real data and no way to add lift tests to an upload yet, so everything above about models without tests applies in full.
+          </p>
+        </Item>
+
         <Item title="The live analyst explains; it does not calculate">
           <p>
             The analyst can only cite numbers already in the results, through placeholders that a validator checks before anything is shown. It cannot

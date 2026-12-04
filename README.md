@@ -2,13 +2,14 @@
 
 **An answer key for ad measurement.** Every ad platform grades its own homework. Overclaim checks those grades against simulated brands whose real channel effects are known, then shows where the next dollar should go and which experiment is worth running next.
 
-> Status: **Copilot (P3)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser with a budget Copilot, a Lab that grades every method, a Limitations page and an optional live AI analyst are built. Uploading your own data comes next. Launch gates: [docs/launch-checklist.md](docs/launch-checklist.md). The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
+> Status: **all phases built (P4)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser with a budget Copilot, a Lab that grades every method, a Your data tab (beta) for your own CSV, a Limitations page and an optional live AI analyst are built. Launch gates: [docs/launch-checklist.md](docs/launch-checklist.md). The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
 
 ## The site
 
 - **Story** (phone first, about 30 seconds): what platforms claimed vs the answer key, how four methods compare on one channel, a capped budget move, and the next test worth running.
 - **Plan**: change the total budget, lock channels or set your own shifts, or describe a change in words ("move 10% from TV to Search"). The optimizer re-runs in a Web Worker over the saved bootstrap draws, and the projection is shown next to what the simulation says the move would really do.
 - **Lab**: pick any of the five brands, toggle the lift test, and see each method against the answer key, the recovery scorecard and the ranked next tests.
+- **Your data** (beta, desktop): upload a weekly CSV, map its columns, fix problems in place, and fit the same model in your browser. The file never leaves the tab, and there is no answer key, so nothing is graded.
 - **Limitations**: what the lab cannot tell you, with live coverage numbers.
 
 Every view lives in the URL (zod-validated), so **Copy link** shares the exact state. Analyst memos are written with `{{key}}` placeholders and must pass a validator (no digits, number words, unknown channels or banned wording) before the numbers are filled in.
@@ -20,6 +21,14 @@ The Plan tab's **Describe a budget change** box turns a request into arguments f
 - Common phrasings are parsed in the browser, so the Copilot works with no API key. Anything else goes to the model in `copilot` mode on the same endpoint, and its JSON is checked against the scenario's channels before a proposal is shown.
 - Shifts are capped at ±30% per channel and the total at 70–130%; the card says when a cap or a locked channel changes the request.
 - The eval set has 10 Copilot cases, scored on whether the reply resolves to exactly the expected plan. The gate is 90%.
+
+## Your data (beta)
+
+- **Format.** `date` (one row per week), `revenue` or `conversions`, one to eight `spend_*` columns, optional `ctrl_*` columns. At least 40 weeks; up to 520 weeks and 5 MB. A template downloads from the tab.
+- **Mapping.** Column roles are guessed from the headers (template, Robyn-style `tv_S`, `*_spend`, `cost_*`) and shown over a five-row preview, each with a role picker.
+- **Five recoverable errors**, each with a fix and "Use sample instead": a missing column (fix the mapping), unreadable dates (drop those rows), duplicate dates (add them up), blank, non-numeric or negative cells (treat as zero), and size (keep the latest 520 weeks, or add history). Warnings cover short history, gaps, mostly-zero channels and channels that move together.
+- **Fit.** The Web Worker runs the same engine with 100 resampling draws on a reduced search, labeled indicative. Channels reach the engine as `ch_1..n`; column names never leave the page and never reach a model.
+- **Sample.** A simulated brand exported as CSV, so the tab can be tried without data.
 
 ## Live analyst (optional)
 
@@ -89,13 +98,14 @@ Coverage over 50 seeds per scenario is published in [docs/coverage.md](docs/cove
 packages/mmm-core/   TypeScript engine: transforms, fit, bootstrap, generator,
                      optimizer, value of information, results schema, memo validator,
                      live analyst (prompt, retry loop, HTTP handler), Copilot
-                     (simulate_reallocation schema, phrase parser, resolver)
+                     (simulate_reallocation schema, phrase parser, resolver),
+                     CSV parsing and mapping, upload fit
 api/analyst.ts       Vercel Edge function wrapping the analyst handler
 evals/               analyst and Copilot eval cases
 scripts/             build-story.ts (results.json + drift check), coverage.ts,
                      gen-narratives.ts (validated memos), eval-analyst.ts, lint-wording.ts
 apps/web/            Vite + React + Tailwind app: story, Plan (Web Worker optimizer),
-                     Lab, Limitations
+                     Lab, Your data, Limitations
 validation/          Python oracle (numpy/scipy, pytest): checks transforms, the
                      coefficient solve, optimizer units and the story numbers
 ```

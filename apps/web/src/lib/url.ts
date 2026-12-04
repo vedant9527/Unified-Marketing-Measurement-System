@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const VIEWS = ['story', 'plan', 'lab', 'limits'] as const;
+export const VIEWS = ['story', 'plan', 'lab', 'data', 'limits'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const SCENARIOS = ['clean-room', 'brand-harvest', 'slow-burn', 'twins', 'demand-mirage'] as const;

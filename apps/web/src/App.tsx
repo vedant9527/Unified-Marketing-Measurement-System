@@ -6,6 +6,7 @@ import { readUrl, writeUrl, type UrlState, type View } from './lib/url.ts';
 import { Header } from './views/Header.tsx';
 import { Lab } from './views/Lab.tsx';
 import { Limitations } from './views/Limitations.tsx';
+import { YourData } from './views/YourData.tsx';
 import { Plan } from './views/Plan.tsx';
 import { Story } from './views/Story.tsx';
 
@@ -71,6 +72,7 @@ export function App() {
       story: 'Overclaim · claimed vs caused',
       plan: 'Plan · Overclaim',
       lab: 'Lab · Overclaim',
+      data: 'Your data · Overclaim',
       limits: 'Limitations · Overclaim',
     };
     document.title = titles[st.view];
@@ -96,6 +98,7 @@ export function App() {
           />
         )}
         {st.view === 'lab' && <Lab scenario={st.s} calibrated={st.cal} onChange={(p) => update({ ...p })} />}
+        {st.view === 'data' && <YourData onView={go} />}
         {st.view === 'limits' && <Limitations onView={go} />}
       </main>
       <footer className="border-t border-rule">

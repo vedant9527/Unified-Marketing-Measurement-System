@@ -1,10 +1,11 @@
 import type { View } from '../lib/url.ts';
 import { SITE } from '../site.ts';
 
-const TABS: { view: View; label: string }[] = [
+const TABS: { view: View; label: string; desktopOnly?: boolean }[] = [
   { view: 'story', label: 'Story' },
   { view: 'plan', label: 'Plan' },
   { view: 'lab', label: 'Lab' },
+  { view: 'data', label: 'Your data', desktopOnly: true },
   { view: 'limits', label: 'Limitations' },
 ];
 
@@ -26,7 +27,7 @@ export function Header({ view, onView, theme, onTheme }: { view: View; onView: (
               key={t.view}
               onClick={() => onView(t.view)}
               aria-current={view === t.view ? 'page' : undefined}
-              className={`t-ui min-h-[36px] rounded-md px-3 ${view === t.view ? 'bg-panel font-medium text-ink' : 'text-muted hover:text-ink'}`}
+              className={`t-ui min-h-[36px] rounded-md px-3 ${t.desktopOnly ? 'hidden md:inline-block' : ''} ${view === t.view ? 'bg-panel font-medium text-ink' : 'text-muted hover:text-ink'}`}
             >
               {t.label}
             </button>

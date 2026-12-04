@@ -10,7 +10,7 @@ export interface PlanRequest {
 }
 
 let worker: Worker | null = null;
-function getWorker(): Worker {
+export function getWorker(): Worker {
   worker ??= new Worker(new URL('../workers/engine.worker.ts', import.meta.url), { type: 'module' });
   return worker;
 }
@@ -55,4 +55,34 @@ export function usePlan(req: PlanRequest | null, lane = 'main'): { result: PlanR
   }, [key]);
 
   return { result, busy, error };
+}
+
+export type UploadState =
+  | { phase: 'idle' }
+  | { phase: 'running'; stage: string; done?: number; total?: number }
+  | { phase: 'done'; result: import('@overclaim/mmm-core/upload').UploadResult; ms: number }
+  | { phase: 'error'; message: string };
+
+/** Fits an uploaded dataset in the worker. The data stays in this tab. */
+export function fitUpload(dataset: import('@overclaim/mmm-core/types').Dataset, onState: (s: UploadState) => void): () => void {
+  const w = getWorker();
+  const id = nextId++;
+  const onMsg = (e: MessageEvent<WorkerReply>) => {
+    if (e.data.id !== id) return;
+    if (e.data.type === 'progress') onState({ phase: 'running', stage: e.data.stage, done: e.data.done, total: e.data.total });
+    else if (e.data.type === 'upload') {
+      onState({ phase: 'done', result: e.data.result, ms: e.data.ms });
+      w.removeEventListener('message', onMsg);
+    } else if (e.data.type === 'error') {
+      onState({ phase: 'error', message: e.data.message });
+      w.removeEventListener('message', onMsg);
+    }
+  };
+  w.addEventListener('message', onMsg);
+  onState({ phase: 'running', stage: 'starting' });
+  w.postMessage({ id, type: 'fitUpload', lane: 'upload', dataset });
+  return () => {
+    w.removeEventListener('message', onMsg);
+    w.postMessage({ id: nextId++, type: 'cancel', lane: 'upload' });
+  };
 }

@@ -7,6 +7,13 @@ export const CHANNEL_VAR: Record<string, string> = {
   search: 'var(--ch-search)',
   social: 'var(--ch-social)',
   display: 'var(--ch-display)',
+  // uploaded channels reuse the validated palette in order; a 7th and 8th fall back to ink and rely on labels
+  ch_1: 'var(--ch-tv)',
+  ch_2: 'var(--ch-radio)',
+  ch_3: 'var(--ch-print)',
+  ch_4: 'var(--ch-search)',
+  ch_5: 'var(--ch-social)',
+  ch_6: 'var(--ch-display)',
 };
 
 export const channelColor = (id: string) => CHANNEL_VAR[id] ?? 'var(--ink)';

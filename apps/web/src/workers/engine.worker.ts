@@ -1,8 +1,11 @@
 /// <reference lib="webworker" />
 import { budgetBounds, optimize, simulate, type DrawCurves } from '@overclaim/mmm-core/optimize';
+import type { Dataset } from '@overclaim/mmm-core/types';
+import { analyzeUpload, type UploadResult } from '@overclaim/mmm-core/upload';
 
 export type WorkerRequest =
   | { id: number; type: 'plan'; lane?: string; scenario: string; calibrated: boolean; totalPct: number; frozen: boolean[]; shifts: number[] | null }
+  | { id: number; type: 'fitUpload'; lane?: string; dataset: Dataset }
   | { id: number; type: 'cancel'; lane?: string };
 
 export interface PlanReply {
@@ -16,7 +19,18 @@ export interface PlanReply {
   move: ReturnType<typeof simulate>;
 }
 
-export type WorkerReply = PlanReply | { id: number; type: 'error'; message: string } | { id: number; type: 'progress'; stage: string };
+export interface UploadReply {
+  id: number;
+  type: 'upload';
+  result: UploadResult;
+  ms: number;
+}
+
+export type WorkerReply =
+  | PlanReply
+  | UploadReply
+  | { id: number; type: 'error'; message: string }
+  | { id: number; type: 'progress'; stage: string; done?: number; total?: number };
 
 interface DrawsFile {
   x0: number[];
@@ -39,6 +53,26 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const lane = msg.lane ?? 'main';
   latest.set(lane, msg.id);
   if (msg.type === 'cancel') return;
+  if (msg.type === 'fitUpload') {
+    // the visitor's file: fitted here, never sent anywhere
+    try {
+      const t0 = performance.now();
+      const post = (r: WorkerReply) => (self as unknown as Worker).postMessage(r);
+      post({ id: msg.id, type: 'progress', stage: 'fitting' });
+      let last = 0;
+      const result = analyzeUpload(msg.dataset, (done, total) => {
+        if (done === total || done - last >= 5) {
+          last = done;
+          post({ id: msg.id, type: 'progress', stage: 'resampling', done, total });
+        }
+      });
+      if (msg.id !== latest.get(lane)) return;
+      post({ id: msg.id, type: 'upload', result, ms: Math.round(performance.now() - t0) });
+    } catch (err) {
+      (self as unknown as Worker).postMessage({ id: msg.id, type: 'error', message: String(err) } satisfies WorkerReply);
+    }
+    return;
+  }
   try {
     (self as unknown as Worker).postMessage({ id: msg.id, type: 'progress', stage: 'loading draws' } satisfies WorkerReply);
     const file = await load(msg.scenario);
