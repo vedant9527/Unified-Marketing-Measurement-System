@@ -1,0 +1,21 @@
+/**
+ * Vercel Edge function for the live analyst. All logic lives in
+ * packages/mmm-core/src/analyst-http.ts; this file only wires the
+ * environment and the committed results.json into it.
+ *
+ * Env (server only, never VITE_-prefixed): NVIDIA_API_KEY, NVIDIA_MODEL,
+ * NVIDIA_FALLBACK_MODEL, ANALYST_ENABLED (set "false" to switch off),
+ * IP_HASH_SALT, ALLOWED_ORIGINS, optional UPSTASH_REDIS_REST_URL and
+ * UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL and KV_REST_API_TOKEN).
+ */
+import { createAnalystHandler } from '../packages/mmm-core/src/analyst-http.ts';
+import type { Results } from '../packages/mmm-core/src/schema.ts';
+import results from '../apps/web/public/data/results.json';
+
+export const config = { runtime: 'edge' };
+
+const handler = createAnalystHandler({ results: results as unknown as Results, env: process.env });
+
+export default function analyst(req: Request): Promise<Response> {
+  return handler(req);
+}

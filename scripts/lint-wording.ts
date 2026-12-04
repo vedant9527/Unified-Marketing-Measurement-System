@@ -4,7 +4,7 @@ import { extname, join, relative } from 'node:path';
 import { findBannedTerms } from '@overclaim/mmm-core';
 import { ROOT } from './paths.ts';
 
-const SCAN = ['apps', 'packages', 'scripts', 'docs', 'README.md'];
+const SCAN = ['api', 'apps', 'packages', 'scripts', 'docs', 'evals', 'README.md'];
 const EXT = new Set(['.ts', '.tsx', '.js', '.md', '.json', '.html', '.css']);
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.vercel', 'fixtures']);
 /** Files allowed to contain banned terms: the term list itself and the Limitations page. */
@@ -13,6 +13,9 @@ const EXEMPT = new Set([
   'scripts/lint-wording.ts',
   // feeds banned words to the memo validator on purpose
   'packages/mmm-core/test/payload.test.ts',
+  // adversarial and honesty-bait questions for the analyst eval, banned words on purpose
+  'evals/analyst-cases.json',
+  'packages/mmm-core/test/analyst.test.ts',
 ]);
 const LIMITATIONS = ['docs/limitations.md', 'apps/web/src/views/Limitations.tsx'];
 

@@ -170,7 +170,7 @@ export function Lab({ scenario, calibrated, onChange }: Props) {
             </ul>
           </div>
 
-          <AnalystCard memo={memo?.scenarios[scenario]?.[calibrated ? 'calibrated' : 'uncalibrated']} />
+          <AnalystCard memo={memo?.scenarios[scenario]?.[calibrated ? 'calibrated' : 'uncalibrated']} live={{ scenario, calibrated }} />
         </aside>
       </div>
     </section>

@@ -140,6 +140,14 @@ export function Limitations({ onView }: { onView: (v: View) => void }) {
             credits digital channels for tracked conversions. Real platforms differ in how much they over-claim; the exact numbers here are assumptions.
           </p>
         </Item>
+
+        <Item title="The live analyst explains; it does not calculate">
+          <p>
+            The analyst can only cite numbers already in the results, through placeholders that a validator checks before anything is shown. It cannot
+            answer &ldquo;what if&rdquo; questions; the Plan tab does that. The checks catch stray numbers, unknown channels and banned wording, not every
+            misleading sentence. On the free tier it is sometimes off, and the saved memos stand in.
+          </p>
+        </Item>
       </ul>
 
       <p className="mt-8 text-[14px] text-muted">

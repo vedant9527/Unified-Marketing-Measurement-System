@@ -14,7 +14,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { resultsSchema, toPacket, validateMemo, type Packet, type ScenarioResult, type StoryResult } from '@overclaim/mmm-core';
+import { ANALYST_DEFAULTS, cleanReply, resultsSchema, toPacket, validateMemo, type Packet, type ScenarioResult, type StoryResult } from '@overclaim/mmm-core';
 import { RESULTS_PATH, ROOT } from './paths.ts';
 
 export const MEMO_PATH = join(ROOT, 'apps/web/public/data/memo.json');
@@ -175,7 +175,7 @@ function scenarioDrafts(r: ScenarioResult, calibrated: boolean): Draft[] {
 async function rewrite(d: Draft): Promise<string | null> {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) return null;
-  const model = process.env.NVIDIA_MODEL ?? 'meta/llama-3.3-70b-instruct';
+  const model = process.env.NVIDIA_MODEL || ANALYST_DEFAULTS.primary;
   try {
     const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
       method: 'POST',
@@ -197,7 +197,8 @@ async function rewrite(d: Draft): Promise<string | null> {
     });
     if (!res.ok) return null;
     const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return j.choices?.[0]?.message?.content?.trim() ?? null;
+    const text = j.choices?.[0]?.message?.content;
+    return text ? cleanReply(text) : null;
   } catch {
     return null;
   }
@@ -238,7 +239,7 @@ export async function buildMemos(useModel: boolean): Promise<{ memo: MemoFile; f
   }
 
   const memo: MemoFile = {
-    generatedWith: useModel && rewritten > 0 ? `templates, ${rewritten} rewritten by ${process.env.NVIDIA_MODEL ?? 'meta/llama-3.3-70b-instruct'}` : 'templates',
+    generatedWith: useModel && rewritten > 0 ? `templates, ${rewritten} rewritten by ${process.env.NVIDIA_MODEL || ANALYST_DEFAULTS.primary}` : 'templates',
     story: {},
     scenarios: {},
   };

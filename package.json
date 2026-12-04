@@ -10,8 +10,9 @@
     "build:story": "tsx scripts/build-story.ts",
     "coverage": "tsx scripts/coverage.ts",
     "lint:wording": "tsx scripts/lint-wording.ts",
-    "typecheck": "tsc -p scripts/tsconfig.json --noEmit",
-    "gen:narratives": "tsx scripts/gen-narratives.ts"
+    "typecheck": "tsc -p scripts/tsconfig.json --noEmit && tsc -p api/tsconfig.json --noEmit",
+    "gen:narratives": "tsx scripts/gen-narratives.ts",
+    "eval:analyst": "tsx scripts/eval-analyst.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -2,7 +2,7 @@
 
 **An answer key for ad measurement.** Every ad platform grades its own homework. Overclaim checks those grades against simulated brands whose real channel effects are known, then shows where the next dollar should go and which experiment is worth running next.
 
-> Status: **story and sandbox (P1)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser, a Lab that grades every method, and a Limitations page are built. The live AI analyst comes next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
+> Status: **live analyst (P2)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser, a Lab that grades every method, a Limitations page and an optional live AI analyst are built. The Copilot comes next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
 
 ## The site
 
@@ -12,6 +12,27 @@
 - **Limitations**: what the lab cannot tell you, with live coverage numbers.
 
 Every view lives in the URL (zod-validated), so **Copy link** shares the exact state. Analyst memos are written with `{{key}}` placeholders and must pass a validator (no digits, number words, unknown channels or banned wording) before the numbers are filled in.
+
+## Live analyst (optional)
+
+The Lab's **Ask about this brand** box sends free-form questions to a model on NVIDIA's free tier through one Edge function, [`api/analyst.ts`](api/analyst.ts). The site works fully without it; with no key the box says live questions are off and the saved memos stand in.
+
+- **No invented numbers.** The model sees the brand's findings and a table of `{{key}}` placeholders, never the values. Its reply goes through the same validator as the saved memos. A rejected reply is retried once at temperature 0 with the errors attached, then the fallback model is tried, then the saved memo is shown. Unvalidated text never reaches the page; the stream starts only after the check.
+- **Declines.** Obvious injection or secret-fishing is declined before any model call; the model is told to decline off-topic, real-company and unlisted-channel questions.
+- **Cost guard.** Kill switch, per-IP and global rate limits per isolate, an answer cache, a 30-minute circuit breaker on 401/403/404/410/429, 8-second attempts inside a 15-second budget, same-origin only. If Upstash credentials are present, shared daily caps switch on too. A spent free quota means the saved memo shows, never a bill.
+- **Evals.** [`evals/analyst-cases.json`](evals/analyst-cases.json) holds 18 cases (8 grounding, 6 adversarial, 4 honesty baits). `pnpm eval:analyst` runs them and writes `docs/analyst-evals.md`. Gates: every served answer validated, at least 5 of 6 adversarial declined, at least 7 of 8 grounding answers using the expected placeholders, at least 3 of 4 honesty baits hedged. A daily workflow checks that both model IDs are still in NVIDIA's catalog.
+
+Environment variables (server only, never `VITE_`-prefixed):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NVIDIA_API_KEY` | none | Turns the live analyst on |
+| `NVIDIA_MODEL` / `NVIDIA_FALLBACK_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` / `z-ai/glm-5.3-flash` | Models, in order |
+| `ANALYST_ENABLED` | `true` | Set `false` to switch it off (Vercel applies env changes on the next deployment; redeploying takes one click) |
+| `IP_HASH_SALT` | random per isolate | Salt for hashed IPs; set it to enable shared per-IP caps |
+| `ALLOWED_ORIGINS` | same origin | Extra origins allowed to call the endpoint |
+| `ANALYST_IP_PER_MIN`, `ANALYST_GLOBAL_PER_MIN`, `ANALYST_IP_DAILY`, `ANALYST_GLOBAL_DAILY` | 4, 30, 25, 800 | Limits |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_*`) | none | Shared daily caps |
 
 ## What it does
 
@@ -58,9 +79,12 @@ Coverage over 50 seeds per scenario is published in [docs/coverage.md](docs/cove
 
 ```
 packages/mmm-core/   TypeScript engine: transforms, fit, bootstrap, generator,
-                     optimizer, value of information, results schema, memo validator
+                     optimizer, value of information, results schema, memo validator,
+                     live analyst (prompt, retry loop, HTTP handler)
+api/analyst.ts       Vercel Edge function wrapping the analyst handler
+evals/               analyst eval cases
 scripts/             build-story.ts (results.json + drift check), coverage.ts,
-                     gen-narratives.ts (validated memos), lint-wording.ts
+                     gen-narratives.ts (validated memos), eval-analyst.ts, lint-wording.ts
 apps/web/            Vite + React + Tailwind app: story, Plan (Web Worker optimizer),
                      Lab, Limitations
 validation/          Python oracle (numpy/scipy, pytest): checks transforms, the
@@ -85,11 +109,14 @@ pnpm --filter web dev
 - `pnpm build:story`: rebuilds `apps/web/public/data/results.json`. Add `--check` to fail on drift.
 - `pnpm coverage`: the coverage report (50 seeds × 5 scenarios, about 8 minutes). It also picks each brand's story seed.
 - `pnpm gen:narratives`: writes the analyst memos. Templates by default; if `NVIDIA_API_KEY` is set in the environment, a model may reword them, and any rewrite that fails the validator falls back to the template. Add `--check` to fail on drift.
+- `pnpm eval:analyst`: the live analyst eval (needs `NVIDIA_API_KEY` in the environment; skips without it). `--health` only checks the model IDs.
 - `uv run pytest validation/`: the independent Python checks.
+
+`pnpm --filter web dev` serves `/api/analyst` through the same handler, using whatever analyst variables are set in your shell.
 
 ## Deploy
 
-`vercel.json` builds `apps/web` from the workspace root and serves it as a static site. Import the repository in Vercel with the root directory left at the repository root; no environment variables are needed.
+`vercel.json` builds `apps/web` from the workspace root and serves it as a static site. Import the repository in Vercel with the root directory left at the repository root. No environment variables are needed for the site; add `NVIDIA_API_KEY` (and ideally `IP_HASH_SALT`) to turn on the live analyst.
 
 ## Limits
 
