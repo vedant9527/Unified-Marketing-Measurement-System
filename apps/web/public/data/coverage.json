@@ -1,0 +1,287 @@
+{
+ "schemaVersion": 1,
+ "seeds": 50,
+ "draws": 100,
+ "scenarios": {
+  "clean-room": {
+   "uncalibrated": {
+    "contribution": 0.9267,
+    "roas": 0.9267,
+    "mroas": 0.9267
+   },
+   "calibrated": {
+    "contribution": 0.9467,
+    "roas": 0.9467,
+    "mroas": 0.95
+   },
+   "roasByChannel": {
+    "channels": [
+     "tv",
+     "radio",
+     "print",
+     "search",
+     "social",
+     "display"
+    ],
+    "uncalibrated": [
+     0.98,
+     0.94,
+     0.96,
+     0.78,
+     0.98,
+     0.92
+    ],
+    "calibrated": [
+     0.94,
+     0.98,
+     0.98,
+     0.84,
+     1,
+     0.94
+    ]
+   },
+   "digitalTotalCovered": 0.9,
+   "move": {
+    "trueGainShare": 0.84,
+    "medianModelPct": 0.03804,
+    "medianTruePct": 0.03865,
+    "medianBestPct": 0.06854,
+    "capturedShare": 0.5341
+   },
+   "searchUncalibratedExcludes": 0.22,
+   "testBeatsCost": {
+    "tv": 0.02,
+    "radio": 0.98,
+    "print": 0.96,
+    "search": 0.42,
+    "social": 0.2,
+    "display": 0.84
+   },
+   "storySeed": 38
+  },
+  "brand-harvest": {
+   "uncalibrated": {
+    "contribution": 0.9433,
+    "roas": 0.9433,
+    "mroas": 0.9067
+   },
+   "calibrated": {
+    "contribution": 0.98,
+    "roas": 0.98,
+    "mroas": 0.8933
+   },
+   "roasByChannel": {
+    "channels": [
+     "tv",
+     "radio",
+     "print",
+     "search",
+     "social",
+     "display"
+    ],
+    "uncalibrated": [
+     0.86,
+     0.94,
+     1,
+     0.94,
+     0.98,
+     0.94
+    ],
+    "calibrated": [
+     1,
+     0.96,
+     1,
+     0.96,
+     1,
+     0.96
+    ]
+   },
+   "digitalTotalCovered": 0.98,
+   "move": {
+    "trueGainShare": 0.76,
+    "medianModelPct": 0.03686,
+    "medianTruePct": 0.01667,
+    "medianBestPct": 0.06934,
+    "capturedShare": 0.2831
+   },
+   "searchUncalibratedExcludes": 0.06,
+   "testBeatsCost": {
+    "tv": 0.38,
+    "radio": 0.96,
+    "print": 0.98,
+    "search": 0.04,
+    "social": 0.16,
+    "display": 0.74
+   },
+   "storySeed": 46
+  },
+  "slow-burn": {
+   "uncalibrated": {
+    "contribution": 0.8333,
+    "roas": 0.8333,
+    "mroas": 0.8333
+   },
+   "calibrated": {
+    "contribution": 0.9,
+    "roas": 0.9,
+    "mroas": 0.8967
+   },
+   "roasByChannel": {
+    "channels": [
+     "tv",
+     "radio",
+     "print",
+     "search",
+     "social",
+     "display"
+    ],
+    "uncalibrated": [
+     0.24,
+     0.94,
+     0.98,
+     0.96,
+     0.92,
+     0.96
+    ],
+    "calibrated": [
+     0.62,
+     0.96,
+     1,
+     0.94,
+     0.94,
+     0.94
+    ]
+   },
+   "digitalTotalCovered": 0.94,
+   "move": {
+    "trueGainShare": 0.7,
+    "medianModelPct": 0.03748,
+    "medianTruePct": 0.01709,
+    "medianBestPct": 0.07036,
+    "capturedShare": 0.2416
+   },
+   "searchUncalibratedExcludes": 0.04,
+   "testBeatsCost": {
+    "tv": 0.12,
+    "radio": 0.96,
+    "print": 0.96,
+    "search": 0.66,
+    "social": 0.46,
+    "display": 0.86
+   },
+   "storySeed": 38
+  },
+  "twins": {
+   "uncalibrated": {
+    "contribution": 0.95,
+    "roas": 0.95,
+    "mroas": 0.93
+   },
+   "calibrated": {
+    "contribution": 0.9767,
+    "roas": 0.9767,
+    "mroas": 0.91
+   },
+   "roasByChannel": {
+    "channels": [
+     "tv",
+     "radio",
+     "print",
+     "search",
+     "social",
+     "display"
+    ],
+    "uncalibrated": [
+     0.88,
+     0.98,
+     0.96,
+     0.98,
+     0.98,
+     0.92
+    ],
+    "calibrated": [
+     0.96,
+     1,
+     0.98,
+     1,
+     0.96,
+     0.96
+    ]
+   },
+   "digitalTotalCovered": 0.98,
+   "move": {
+    "trueGainShare": 0.84,
+    "medianModelPct": 0.02959,
+    "medianTruePct": 0.03239,
+    "medianBestPct": 0.06677,
+    "capturedShare": 0.4092
+   },
+   "searchUncalibratedExcludes": 0.02,
+   "testBeatsCost": {
+    "tv": 0.06,
+    "radio": 0.94,
+    "print": 0.98,
+    "search": 0.16,
+    "social": 0.22,
+    "display": 0.78
+   },
+   "storySeed": 43
+  },
+  "demand-mirage": {
+   "uncalibrated": {
+    "contribution": 0.79,
+    "roas": 0.79,
+    "mroas": 0.77
+   },
+   "calibrated": {
+    "contribution": 0.9233,
+    "roas": 0.9233,
+    "mroas": 0.91
+   },
+   "roasByChannel": {
+    "channels": [
+     "tv",
+     "radio",
+     "print",
+     "search",
+     "social",
+     "display"
+    ],
+    "uncalibrated": [
+     0.96,
+     0.94,
+     0.94,
+     0.04,
+     0.88,
+     0.98
+    ],
+    "calibrated": [
+     0.9,
+     0.86,
+     0.98,
+     0.92,
+     0.94,
+     0.94
+    ]
+   },
+   "digitalTotalCovered": 0.74,
+   "move": {
+    "trueGainShare": 0.28,
+    "medianModelPct": 0.1284,
+    "medianTruePct": -0.01944,
+    "medianBestPct": 0.06809,
+    "capturedShare": -0.1888
+   },
+   "searchUncalibratedExcludes": 0.96,
+   "testBeatsCost": {
+    "tv": 0.8,
+    "radio": 0.68,
+    "print": 0.86,
+    "search": 0.26,
+    "social": 0.82,
+    "display": 0.86
+   },
+   "storySeed": 29
+  }
+ }
+}

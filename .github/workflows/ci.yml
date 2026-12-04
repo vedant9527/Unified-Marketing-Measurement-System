@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck && pnpm typecheck
+      - name: Lint
+        run: pnpm -r lint
+      - name: Tests (incl. 50-seed recovery and memo validator)
+        run: pnpm -r test
+      - name: Story numbers match results.json
+        run: pnpm build:story --check
+      - name: Build web
+        run: pnpm --filter web build
+      - name: Wording lint
+        run: pnpm lint:wording
+
+  py:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Python oracle
+        run: uv run pytest validation/

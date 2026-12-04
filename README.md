@@ -1,266 +1,81 @@
-# Unified Marketing Measurement System
+# Overclaim
 
-A full-stack marketing analytics platform that unifies campaign performance data across multiple channels into a single source of truth, enabling marketers to measure ROI, optimize budget allocation, and make data-driven decisions.
+**An answer key for ad measurement.** Every ad platform grades its own homework. Overclaim checks those grades against simulated brands whose real channel effects are known, then shows where the next dollar should go and which experiment is worth running next.
 
-## Overview
+> Status: **engine phase (P0)**. The measurement engine, scenarios, coverage report and Python cross-check are built. The interactive story and sandbox come next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
 
-Marketing teams often struggle with fragmented data spread across advertising platforms, analytics tools, CRM systems, and spreadsheets. This makes it difficult to understand which channels truly drive business outcomes.
+## What it does
 
-The Unified Marketing Measurement System solves this problem by consolidating marketing data into a centralized dashboard, providing visibility into campaign performance, attribution metrics, and cross-channel effectiveness. Unified measurement helps organizations move beyond siloed reporting and evaluate marketing impact holistically.
+It compares four views of the same ad spend:
 
-## Features
+1. **Platform-reported:** what each ad platform or media vendor says it earned.
+2. **Last-click:** credit to the last ad clicked before a sale.
+3. **MMM:** a marketing mix model fit to weekly spend and revenue.
+4. **MMM + lift test:** the same model with geo-holdout readouts used as priors.
 
-### Data Integration
+All four are scored against an answer key, because the data comes from simulated brands with known effects.
 
-* Import campaign data from multiple marketing channels
-* Centralized data storage and processing
-* Standardized metric definitions across platforms
+## Scenarios
 
-### Performance Analytics
+| Scenario | What makes it hard |
+|---|---|
+| Clean Room | Nothing. The world follows the model's own assumptions (a sanity check). |
+| Brand Harvest | Brand search collects sales that would have happened anyway; platforms count them. |
+| Slow Burn | TV peaks three weeks after airing; last-click gives it nothing. |
+| Twins | TV and Radio are always bought together; the data cannot separate them without a test. |
+| Demand Mirage | Hidden demand raises both search spend and sales. The model is confidently wrong here until a Search lift test is added. This failure is shipped on purpose. |
 
-* Campaign performance tracking
-* ROI and ROAS analysis
-* Channel-level performance comparison
-* Trend analysis and visualization
+Every scenario except Clean Room is deliberately built unlike the model:
 
-### Attribution Insights
+- Weibull carryover
+- logistic saturation
+- multiplicative seasonality
+- 20% drift in returns
+- autocorrelated heavy-tailed noise
+- a baseline jump at week 60
 
-* Multi-channel performance measurement
-* Marketing contribution analysis
-* Customer journey visibility
+## How the model works
 
-### Interactive Dashboard
+- **Media transform.** Each channel gets geometric adstock, then Hill saturation, alongside trend, two Fourier pairs, holidays and a price control.
+- **Coefficients.** Non-negative regularized regression with lift-test priors. A test's readout sets the prior mean, and its error bar sets the prior weight.
+- **Hyperparameters.** Chosen by blocked 3-fold holdout error plus a lift-calibration term. Saturation is limited to 10–90% at typical spend.
+- **Ranges.** A moving-block bootstrap that re-tunes hyperparameters on every draw. Ranges are reported as "90% range" with no inflation factor.
+- **Budget move.** Weekly steady-state units. Each channel stays within ±30% of current weekly spend, and the total is held.
+- **Next test.** Value of information is estimated from the bootstrap draws (EVPPI, plus EVSI for a 20% geo holdout over 6 weeks), then ranked by expected value minus forgone revenue.
 
-* Real-time KPI monitoring
-* Dynamic charts and visualizations
-* Executive-level reporting
-* User-friendly analytics interface
+Coverage over 50 seeds per scenario is published in [docs/coverage.md](docs/coverage.md), as measured.
 
-### Decision Support
+## Repository
 
-* Budget allocation insights
-* Performance forecasting
-* Marketing effectiveness measurement
-
----
-
-## Problem Statement
-
-Modern marketing teams use multiple platforms such as Google Ads, Meta Ads, LinkedIn, email marketing tools, and CRM systems. Each platform reports performance differently, leading to:
-
-* Data silos
-* Inconsistent reporting
-* Difficult ROI measurement
-* Manual spreadsheet work
-* Delayed decision-making
-
-This project provides a unified framework to aggregate, analyze, and visualize marketing performance in one place.
-
----
-
-## Tech Stack
-
-### Frontend
-
-* React.js
-* JavaScript / TypeScript
-* HTML5
-* CSS3
-
-### Backend
-
-* Python
-* Flask / FastAPI (if applicable)
-
-### Data Processing
-
-* Pandas
-* NumPy
-
-### Visualization
-
-* Plotly
-* Chart.js
-* Matplotlib
-
-### Database
-
-* PostgreSQL / SQLite
-
-### Deployment
-
-* Docker
-* Render / Railway / Vercel (if deployed)
-
----
-
-## System Architecture
-
-```text
-Marketing Channels
-        │
-        ▼
-Data Ingestion Layer
-        │
-        ▼
-Data Processing & Cleaning
-        │
-        ▼
-Centralized Database
-        │
-        ▼
-Analytics Engine
-        │
-        ▼
-Interactive Dashboard
+```
+packages/mmm-core/   TypeScript engine: transforms, fit, bootstrap, generator,
+                     optimizer, value of information, results schema, memo validator
+scripts/             build-story.ts (results.json + drift check), coverage.ts, lint-wording.ts
+apps/web/            Vite + React app (placeholder until the story phase)
+validation/          Python oracle (numpy/scipy, pytest): checks transforms, the
+                     coefficient solve, optimizer units and the story numbers
 ```
 
----
+## Run it
 
-## Installation
-
-### Clone the Repository
+Install dependencies, then run the checks in order:
 
 ```bash
-git clone https://github.com/vedant9527/Unified-Marketing-Measurement-System.git
-
-cd Unified-Marketing-Measurement-System
+pnpm install
+pnpm -r test
+pnpm build:story
+pnpm coverage
+uv run pytest validation/
+pnpm --filter web dev
 ```
 
-### Create Virtual Environment
+- `pnpm -r test`: engine tests, including 50-seed recovery.
+- `pnpm build:story`: rebuilds `apps/web/public/data/results.json`. Add `--check` to fail on drift.
+- `pnpm coverage`: the coverage report (about 50 seeds × 5 scenarios).
+- `uv run pytest validation/`: the independent Python checks.
 
-```bash
-python -m venv venv
-```
+## Limits
 
-### Activate Environment
+The answer key exists only for simulated brands. On real data, an MMM shows patterns in spend and revenue, not proof that one moved the other; lift tests are what anchor it.
 
-Mac/Linux:
-
-```bash
-source venv/bin/activate
-```
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-### Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### Run the Application
-
-```bash
-python app.py
-```
-
-or
-
-```bash
-uvicorn main:app --reload
-```
-
----
-
-## Example Use Cases
-
-### Marketing Managers
-
-Monitor campaign effectiveness across multiple channels.
-
-### Growth Teams
-
-Identify high-performing acquisition channels.
-
-### Founders
-
-Track marketing ROI from a single dashboard.
-
-### Analysts
-
-Generate insights and performance reports without manual spreadsheet work.
-
----
-
-## Key Metrics
-
-The platform can track:
-
-* Revenue
-* Conversions
-* Customer Acquisition Cost (CAC)
-* Return on Ad Spend (ROAS)
-* Return on Investment (ROI)
-* Cost Per Acquisition (CPA)
-* Customer Lifetime Value (LTV)
-* Conversion Rate
-
----
-
-## Future Improvements
-
-* Marketing Mix Modeling (MMM)
-* Multi-Touch Attribution (MTA)
-* AI-powered budget optimization
-* Automated anomaly detection
-* Predictive forecasting
-* CRM integrations
-* Real-time streaming analytics
-* Incrementality testing framework
-
----
-
-## Project Motivation
-
-Unified marketing measurement is becoming increasingly important as organizations seek a single source of truth for marketing performance. Rather than relying on isolated platform metrics, marketers need integrated insights that connect spend, conversions, and business outcomes across channels.
-
-This project was built to explore how data engineering, analytics, and product thinking can be combined to solve a real-world business problem.
-
----
-
-## Repository Structure
-
-```text
-Unified-Marketing-Measurement-System/
-│
-├── frontend/
-├── backend/
-├── data/
-├── notebooks/
-├── assets/
-├── requirements.txt
-├── README.md
-└── app.py
-```
-
----
-
-## Contributing
-
-Contributions, issues, and feature requests are welcome.
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Open a Pull Request
-
----
-
-## Author
-
-**Vedant Chawardol**
-
-* NYU MS in Management of Technology
-* Product Management & Analytics Enthusiast
-* Interested in Data Products, AI, and Marketing Analytics
-
----
-
-## License
-
-This project is licensed under the MIT License.
+Built by Vedant Chawardol.

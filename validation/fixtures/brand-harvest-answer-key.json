@@ -1,0 +1,44 @@
+{
+ "scenario": "brand-harvest",
+ "seed": 46,
+ "channels": [
+  "tv",
+  "radio",
+  "print",
+  "search",
+  "social",
+  "display"
+ ],
+ "kinds": [
+  "offline",
+  "offline",
+  "offline",
+  "digital",
+  "digital",
+  "digital"
+ ],
+ "contribution": [
+  780000,
+  156000,
+  67600,
+  582400,
+  520000,
+  124800
+ ],
+ "platformReported": [
+  1084400,
+  227950,
+  109670,
+  1302000,
+  849620,
+  269990
+ ],
+ "lastClick": [
+  0,
+  0,
+  0,
+  1544300,
+  328070,
+  52356
+ ]
+}

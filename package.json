@@ -1,0 +1,26 @@
+{
+  "name": "overclaim",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:story": "tsx scripts/build-story.ts",
+    "coverage": "tsx scripts/coverage.ts",
+    "lint:wording": "tsx scripts/lint-wording.ts",
+    "typecheck": "tsc -p scripts/tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@overclaim/mmm-core": "workspace:*",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
