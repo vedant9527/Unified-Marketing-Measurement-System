@@ -1,0 +1,201 @@
+{
+ "story": {
+  "scenario": "brand-harvest",
+  "card1": {
+   "claimed": 2433500,
+   "truth": 1227200,
+   "model": {
+    "p05": 500780,
+    "p25": 695730,
+    "p50": 831220,
+    "p75": 1064400,
+    "p95": 1577900
+   }
+  },
+  "card2": {
+   "channel": "search",
+   "platform": 3.6854,
+   "lastClick": 4.3971,
+   "mmm": {
+    "p05": 0,
+    "p25": 1.063,
+    "p50": 1.6424,
+    "p75": 2.1807,
+    "p95": 2.8206
+   },
+   "mmmCalibrated": {
+    "p05": 0.76974,
+    "p25": 1.0457,
+    "p50": 1.2582,
+    "p75": 1.4254,
+    "p95": 1.7344
+   },
+   "truth": 1.6598,
+   "confounded": {
+    "scenario": "demand-mirage",
+    "platform": 2.4035,
+    "lastClick": 4.3929,
+    "mmm": {
+     "p05": 3.6588,
+     "p25": 5.1218,
+     "p50": 6.034,
+     "p75": 7.7356,
+     "p95": 12.892
+    },
+    "mmmCalibrated": {
+     "p05": 0.89706,
+     "p25": 1.3664,
+     "p50": 1.8533,
+     "p75": 2.3944,
+     "p95": 3.1346
+    },
+    "truth": 1.714
+   }
+  },
+  "card3": {
+   "deltaPct": {
+    "p05": -0.053891,
+    "p25": 0.0065812,
+    "p50": 0.072681,
+    "p75": 0.11682,
+    "p95": 0.19276
+   },
+   "pLift": 0.805,
+   "truePct": 0.0065928,
+   "weeklyDelta": {
+    "p05": -1130.1,
+    "p25": 143.18,
+    "p50": 1385.2,
+    "p75": 2229.7,
+    "p95": 2880.3
+   },
+   "channels": [
+    {
+     "id": "tv",
+     "name": "TV"
+    },
+    {
+     "id": "radio",
+     "name": "Radio"
+    },
+    {
+     "id": "print",
+     "name": "Print"
+    },
+    {
+     "id": "search",
+     "name": "Search"
+    },
+    {
+     "id": "social",
+     "name": "Social"
+    },
+    {
+     "id": "display",
+     "name": "Display"
+    }
+   ],
+   "current": [
+    6179.1,
+    1359.6,
+    899.03,
+    3156.1,
+    3219.3,
+    1479.9
+   ],
+   "plan": [
+    8028,
+    963.93,
+    629.32,
+    2783.6,
+    2669,
+    1219.3
+   ],
+   "lo": [
+    4325.4,
+    951.71,
+    629.32,
+    2209.3,
+    2253.5,
+    1036
+   ],
+   "hi": [
+    8032.9,
+    1767.5,
+    1168.7,
+    4102.9,
+    4185.1,
+    1923.9
+   ]
+  },
+  "card4": {
+   "channel": "radio",
+   "cost": 722.74,
+   "evsi": 6589.8,
+   "evppi": 9078.5,
+   "widthNow": 2.0395,
+   "widthAfter": 0.92411,
+   "showDollars": true,
+   "seedsBeatingCost": 0.98,
+   "ranking": [
+    {
+     "channel": "radio",
+     "name": "Radio",
+     "widthNow": 2.0395,
+     "widthAfter": 0.92411,
+     "cost": 722.74,
+     "evsi": 6589.8
+    },
+    {
+     "channel": "print",
+     "name": "Print",
+     "widthNow": 1.4484,
+     "widthAfter": 0.5146,
+     "cost": 0,
+     "evsi": 4158.8
+    },
+    {
+     "channel": "display",
+     "name": "Display",
+     "widthNow": 2.4622,
+     "widthAfter": 1.6529,
+     "cost": 2038.9,
+     "evsi": 3733
+    },
+    {
+     "channel": "social",
+     "name": "Social",
+     "widthNow": 1.746,
+     "widthAfter": 1.2562,
+     "cost": 3629.5,
+     "evsi": 4133
+    },
+    {
+     "channel": "search",
+     "name": "Search",
+     "widthNow": 1.2114,
+     "widthAfter": 1.2377,
+     "cost": 5132.2,
+     "evsi": 0
+    },
+    {
+     "channel": "tv",
+     "name": "TV",
+     "widthNow": 2.0775,
+     "widthAfter": 1.6182,
+     "cost": 7250.1,
+     "evsi": 280.41
+    }
+   ]
+  }
+ },
+ "engine": {
+  "version": "0.1.0",
+  "pointGrid": "full",
+  "bootstrapGrid": "coarse",
+  "draws": 200,
+  "blockLength": 8,
+  "folds": 3,
+  "horizonWeeks": 52
+ }
+}

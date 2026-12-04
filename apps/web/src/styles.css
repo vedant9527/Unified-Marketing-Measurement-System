@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/geist';
+
+/* Editorial instrument: warm paper, ink, one vermilion for the over-claim gap. */
+@theme {
+  --font-display: 'Newsreader Variable', Georgia, serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-gap: var(--gap);
+}
+
+:root {
+  --paper: #faf8f3;
+  --panel: #f2eee5;
+  --ink: #16181d;
+  --muted: #5c5f66;
+  --faint: #8a8c91;
+  --rule: #e2ddd1;
+  --gap: #c8361d;
+  /* channel identity, validated (dataviz validate_palette, light surface) */
+  --ch-tv: #a3431c;
+  --ch-radio: #a6820a;
+  --ch-print: #3f6a2b;
+  --ch-search: #1e5bb0;
+  --ch-social: #0d8f86;
+  --ch-display: #93409a;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: #12110f;
+  --panel: #1b1a17;
+  --ink: #ece8df;
+  --muted: #a39e93;
+  --faint: #7a766e;
+  --rule: #2e2c28;
+  --gap: #f26a4b;
+  --ch-tv: #c4502e;
+  --ch-radio: #be9618;
+  --ch-print: #4a8738;
+  --ch-search: #5d8ce4;
+  --ch-social: #1b9488;
+  --ch-display: #c873cf;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Motion: one theatrical beat (700ms fall), a 420ms calibration tween, the rest 120-220ms. */
+.t-fall {
+  transition:
+    y 700ms cubic-bezier(0.6, 0, 0.2, 1),
+    height 700ms cubic-bezier(0.6, 0, 0.2, 1),
+    opacity 300ms ease;
+}
+.t-cal {
+  transition:
+    x 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    cx 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 420ms ease;
+}
+.t-ui {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-fall,
+  .t-cal,
+  .t-ui {
+    transition: opacity 200ms ease !important;
+  }
+}
+
+input[type='range'] {
+  accent-color: var(--ink);
+  height: 44px;
+}

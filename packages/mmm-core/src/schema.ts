@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const RESULTS_SCHEMA_VERSION = 1;
 
 const num = z.number().finite();
-const interval = z.object({ p05: num, p50: num, p95: num });
+const interval = z.object({ p05: num, p25: num, p50: num, p75: num, p95: num });
 const hyper = z.object({ theta: num, kMult: num, s: num });
 const channelId = z.string().regex(/^[a-z_]+$/);
 
@@ -62,8 +62,34 @@ export const scenarioResultSchema = z.object({
 export const storySchema = z.object({
   scenario: z.string(),
   card1: z.object({ claimed: num, truth: num, model: interval }),
-  card2: z.object({ channel: channelId, platform: num, lastClick: num, mmm: interval, mmmCalibrated: interval, truth: num }),
-  card3: z.object({ deltaPct: interval, pLift: num, truePct: num, weeklyDelta: interval }),
+  card2: z.object({
+    channel: channelId,
+    platform: num,
+    lastClick: num,
+    mmm: interval,
+    mmmCalibrated: interval,
+    truth: num,
+    /** Same channel in the confounded scenario, where the uncalibrated model misses. */
+    confounded: z.object({
+      scenario: z.string(),
+      platform: num,
+      lastClick: num,
+      mmm: interval,
+      mmmCalibrated: interval,
+      truth: num,
+    }),
+  }),
+  card3: z.object({
+    deltaPct: interval,
+    pLift: num,
+    truePct: num,
+    weeklyDelta: interval,
+    channels: z.array(z.object({ id: channelId, name: z.string() })),
+    current: z.array(num),
+    plan: z.array(num),
+    lo: z.array(num),
+    hi: z.array(num),
+  }),
   card4: z.object({
     channel: channelId,
     cost: num,
@@ -74,6 +100,7 @@ export const storySchema = z.object({
     /** Dollar value shown only when the test beat its cost in at least 80% of coverage seeds. */
     showDollars: z.boolean(),
     seedsBeatingCost: num,
+    ranking: z.array(z.object({ channel: channelId, name: z.string(), widthNow: num, widthAfter: num, cost: num, evsi: num })),
   }),
 });
 

@@ -6,15 +6,15 @@ Coverage is the share of (seed, channel) pairs whose simulated answer falls insi
 | Scenario | Fit | Contribution | ROAS | Marginal ROAS |
 |---|---|---|---|---|
 | clean-room | uncalibrated | 93% | 93% | 93% |
-| clean-room | with lift test | 95% | 95% | 95% |
+| clean-room | with lift test | 93% | 93% | 94% |
 | brand-harvest | uncalibrated | 94% | 94% | 91% |
-| brand-harvest | with lift test | 98% | 98% | 89% |
+| brand-harvest | with lift test | 94% | 94% | 91% |
 | slow-burn | uncalibrated | 83% | 83% | 83% |
-| slow-burn | with lift test | 90% | 90% | 90% |
+| slow-burn | with lift test | 89% | 89% | 92% |
 | twins | uncalibrated | 95% | 95% | 93% |
-| twins | with lift test | 98% | 98% | 91% |
+| twins | with lift test | 97% | 97% | 94% |
 | demand-mirage | uncalibrated | 79% | 79% | 77% |
-| demand-mirage | with lift test | 92% | 92% | 91% |
+| demand-mirage | with lift test | 93% | 93% | 90% |
 
 ## Budget move
 
@@ -22,14 +22,18 @@ Each fit recommends a capped move (every channel within ±30% of current weekly 
 
 | Scenario | Seeds where the move raised simulated revenue | Median model projection | Median simulated result | Median best possible | Share of possible gain captured |
 |---|---|---|---|---|---|
-| clean-room | 84% | 4% | 4% | 7% | 53% |
-| brand-harvest | 76% | 4% | 2% | 7% | 28% |
-| slow-burn | 70% | 4% | 2% | 7% | 24% |
-| twins | 84% | 3% | 3% | 7% | 41% |
-| demand-mirage | 28% | 13% | -2% | 7% | -19% |
+| clean-room | 88% | 4% | 3% | 7% | 51% |
+| brand-harvest | 78% | 5% | 2% | 7% | 31% |
+| slow-burn | 66% | 4% | 1% | 7% | 24% |
+| twins | 76% | 4% | 2% | 7% | 35% |
+| demand-mirage | 28% | 13% | -2% | 7% | -21% |
 
 ## The honest failure
 
 In Demand Mirage, the uncalibrated Search range excludes the simulated answer in 96% of seeds: the model is confidently wrong until a Search lift test is added.
+
+## How the story seed is chosen
+
+Each brand’s story seed is the seed closest to the median of three headline numbers (platform over-claim, projected move, simulated move), chosen among seeds where the model’s digital range and the lift-tested channel’s calibrated ROAS range both contain the answer key. `storyPool` in coverage.json is the share of seeds that qualify. Other seeds behave as the tables above say.
 
 Raw numbers: `apps/web/public/data/coverage.json`.

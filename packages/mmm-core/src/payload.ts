@@ -7,7 +7,7 @@ import { DEFAULT_VOI } from './voi.ts';
 export const ENGINE_VERSION = '0.1.0';
 export const STORY_SCENARIO = 'brand-harvest';
 
-const iv = (i: Interval) => ({ p05: i.p05, p50: i.p50, p95: i.p95 });
+const iv = (i: Interval) => ({ p05: i.p05, p25: i.p25, p50: i.p50, p75: i.p75, p95: i.p95 });
 
 function fitResult(a: ScenarioAnalysis, f: FitAnalysis): FitResult {
   const ids = a.scenario.data.channels.map((c) => c.id);
@@ -76,10 +76,25 @@ export interface StoryGate {
   testBeatsCost: Record<string, number>;
 }
 
-export function storyResult(r: ScenarioResult, gate?: StoryGate): StoryResult {
+export const CONFOUNDED_SCENARIO = 'demand-mirage';
+
+function methodsFor(r: ScenarioResult, ch: string) {
+  const i = r.channels.findIndex((c) => c.id === ch);
+  return {
+    platform: r.methods.platform.roas[i],
+    lastClick: r.methods.lastClick.roas[i],
+    mmm: r.fits.uncalibrated.roas[i],
+    mmmCalibrated: r.fits.calibrated.roas[i],
+    truth: r.truth.roas[i],
+  };
+}
+
+export function storyResult(r: ScenarioResult, gate?: StoryGate, confounded?: ScenarioResult): StoryResult {
   const digital = r.channels.map((c, i) => (c.kind === 'digital' ? i : -1)).filter((i) => i >= 0);
   const cal = r.fits.calibrated;
-  const tvIdx = r.channels.findIndex((c) => c.id === 'tv');
+  // card 2 measures the channel the story scenario's lift test covered
+  const ch = r.liftTests[0]?.channel ?? 'search';
+  const conf = confounded ?? r;
   const top = cal.tests[0];
   const share = top ? (gate?.testBeatsCost[top.channel] ?? 0) : 0;
   return {
@@ -89,15 +104,18 @@ export function storyResult(r: ScenarioResult, gate?: StoryGate): StoryResult {
       truth: digital.reduce((s, c) => s + r.truth.contribution[c], 0),
       model: cal.digitalContribution,
     },
-    card2: {
-      channel: 'tv',
-      platform: r.methods.platform.roas[tvIdx],
-      lastClick: r.methods.lastClick.roas[tvIdx],
-      mmm: r.fits.uncalibrated.roas[tvIdx],
-      mmmCalibrated: cal.roas[tvIdx],
-      truth: r.truth.roas[tvIdx],
+    card2: { channel: ch, ...methodsFor(r, ch), confounded: { scenario: conf.id, ...methodsFor(conf, ch) } },
+    card3: {
+      deltaPct: cal.move.deltaPct,
+      pLift: cal.move.pLift,
+      truePct: r.trueMove.calibratedPct,
+      weeklyDelta: cal.move.delta,
+      channels: r.channels.map((c) => ({ id: c.id, name: c.name })),
+      current: r.spend.weekly,
+      plan: cal.recommended,
+      lo: cal.bounds.lo,
+      hi: cal.bounds.hi,
     },
-    card3: { deltaPct: cal.move.deltaPct, pLift: cal.move.pLift, truePct: r.trueMove.calibratedPct, weeklyDelta: cal.move.delta },
     card4: {
       channel: top?.channel ?? 'tv',
       cost: top?.cost ?? 0,
@@ -107,6 +125,14 @@ export function storyResult(r: ScenarioResult, gate?: StoryGate): StoryResult {
       widthAfter: top?.widthAfter ?? 0,
       showDollars: share >= 0.8,
       seedsBeatingCost: share,
+      ranking: cal.tests.map((t) => ({
+        channel: t.channel,
+        name: r.channels.find((c) => c.id === t.channel)?.name ?? t.channel,
+        widthNow: t.widthNow,
+        widthAfter: t.widthAfter,
+        cost: t.cost,
+        evsi: t.evsi,
+      })),
     },
   };
 }
@@ -137,7 +163,7 @@ export function buildResults(analyses: ScenarioAnalysis[], gate?: StoryGate): Re
       folds: BUILD_ANALYSIS.boot.fit.folds,
       horizonWeeks: DEFAULT_VOI.horizonWeeks,
     },
-    story: storyResult(story, gate),
+    story: storyResult(story, gate, scenarios.find((s) => s.id === CONFOUNDED_SCENARIO)),
     scenarios,
   });
 }
@@ -165,7 +191,7 @@ export function toPacket(r: ScenarioResult, calibrated = true, story?: StoryResu
   const put = (k: string, value: number, unit: FactUnit) => {
     facts[k] = { value, unit };
   };
-  put('holdout_error', fit.holdoutMape, 'pct');
+  put('holdout_error', fit.holdoutMape, 'share');
   put('model_digital_low', fit.digitalContribution.p05, 'usd');
   put('model_digital_mid', fit.digitalContribution.p50, 'usd');
   put('model_digital_high', fit.digitalContribution.p95, 'usd');

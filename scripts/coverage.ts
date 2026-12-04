@@ -173,9 +173,15 @@ if (process.argv.includes('--worker')) {
     const metrics = (r: SeedSummary) => [r.claimedOverTruth, r.trueMovePct, r.modelMovePct];
     const meds = [0, 1, 2].map((m) => median(rs.map((r) => metrics(r)[m])));
     const spread = [0, 1, 2].map((m) => median(rs.map((r) => Math.abs(metrics(r)[m] - meds[m]))) || 1);
-    let storySeed = rs[0].seed;
+    // Pick among seeds where the common outcome holds (the model's digital range and, with the lift test,
+    // the tested channel's ROAS range both contain the answer key), so the story shows the typical case.
+    const storyCh = generateScenario(id, 1).liftTests[0]?.channel;
+    const chIdx = storyCh ?? -1;
+    const typical = rs.filter((r) => r.digitalCovered && (chIdx < 0 || Boolean(r.rec.calibrated[1][chIdx])));
+    const candidates = typical.length ? typical : rs;
+    let storySeed = candidates[0].seed;
     let bestD = Infinity;
-    for (const r of rs) {
+    for (const r of candidates) {
       const d = metrics(r).reduce((s, v, m) => s + ((v - meds[m]) / spread[m]) ** 2, 0);
       if (d < bestD) {
         bestD = d;
@@ -201,6 +207,7 @@ if (process.argv.includes('--worker')) {
       searchUncalibratedExcludes: rate(rs.map((r) => r.searchUncalibratedExcludes)),
       testBeatsCost,
       storySeed,
+      storyPool: rate(rs.map((r) => typical.includes(r))),
     };
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     md.push(`| ${id} | uncalibrated | ${pct(u.contribution)} | ${pct(u.roas)} | ${pct(u.mroas)} |`);
@@ -224,6 +231,10 @@ if (process.argv.includes('--worker')) {
     '## The honest failure',
     '',
     `In Demand Mirage, the uncalibrated Search range excludes the simulated answer in ${Math.round(mirage.searchUncalibratedExcludes * 100)}% of seeds: the model is confidently wrong until a Search lift test is added.`,
+    '',
+    '## How the story seed is chosen',
+    '',
+    'Each brand’s story seed is the seed closest to the median of three headline numbers (platform over-claim, projected move, simulated move), chosen among seeds where the model’s digital range and the lift-tested channel’s calibrated ROAS range both contain the answer key. `storyPool` in coverage.json is the share of seeds that qualify. Other seeds behave as the tables above say.',
     '',
     'Raw numbers: `apps/web/public/data/coverage.json`.',
     '',

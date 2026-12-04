@@ -24,7 +24,7 @@ import {
   type ScenarioAnalysis,
   type StoryGate,
 } from '@overclaim/mmm-core';
-import { COVERAGE_PATH, FIXTURE_DIR, RESULTS_PATH, ROOT } from './paths.ts';
+import { COVERAGE_PATH, DRAWS_DIR, FIXTURE_DIR, RESULTS_PATH, ROOT, STORY_PATH } from './paths.ts';
 
 const check = process.argv.includes('--check');
 
@@ -109,8 +109,18 @@ const answerKey = roundDeep({
   lastClick: s.lastClick,
 });
 
+// Per-scenario bootstrap draws (response params) for the live Plan worker, loaded on demand.
+const drawFiles: Record<string, string> = {};
+for (const a of analyses) {
+  const pack = (draws: typeof a.calibrated.draws) => draws.map((d) => d.channels.map((c) => [c.response.beta, c.response.theta, c.response.K, c.response.s]));
+  drawFiles[join(DRAWS_DIR, `${a.scenario.id}.json`)] =
+    JSON.stringify(roundDeep({ scenario: a.scenario.id, x0: a.calibrated.x0, uncalibrated: pack(a.uncalibrated.draws), calibrated: pack(a.calibrated.draws) })) + '\n';
+}
+
 const outputs: Record<string, string> = {
   [RESULTS_PATH]: JSON.stringify(results) + '\n',
+  [STORY_PATH]: JSON.stringify({ story: results.story, engine: results.engine }, null, 1) + '\n',
+  ...drawFiles,
   [join(FIXTURE_DIR, 'oracle.json')]: JSON.stringify(fixture) + '\n',
   [join(FIXTURE_DIR, `${s.id}.csv`)]: csv,
   [join(FIXTURE_DIR, `${s.id}-answer-key.json`)]: JSON.stringify(answerKey, null, 1) + '\n',

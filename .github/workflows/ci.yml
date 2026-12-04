@@ -24,6 +24,8 @@ jobs:
         run: pnpm -r test
       - name: Story numbers match results.json
         run: pnpm build:story --check
+      - name: Analyst memos pass the validator and match results.json
+        run: pnpm gen:narratives --check
       - name: Build web
         run: pnpm --filter web build
       - name: Wording lint

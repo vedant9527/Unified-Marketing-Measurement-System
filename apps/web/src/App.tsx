@@ -1,44 +1,111 @@
-import { useEffect, useState } from 'react';
-import { formatFact, resultsSchema, type Results } from '@overclaim/mmm-core';
+import { useCallback, useEffect, useState } from 'react';
+import type { StoryResult } from '@overclaim/mmm-core/schema';
+import storyFile from './data/story.json';
+import { useMemoData } from './lib/data.ts';
+import { readUrl, writeUrl, type UrlState, type View } from './lib/url.ts';
+import { Header } from './views/Header.tsx';
+import { Lab } from './views/Lab.tsx';
+import { Limitations } from './views/Limitations.tsx';
+import { Plan } from './views/Plan.tsx';
+import { Story } from './views/Story.tsx';
 
-const usd = (v: number) => formatFact({ value: v, unit: 'usd' });
-const pct = (v: number) => formatFact({ value: v, unit: 'pct' });
+/** Bundled with the JS so the story paints without waiting for results.json. */
+const STORY = storyFile.story as unknown as StoryResult;
 
-/** P0 placeholder: shows the engine's story numbers. The real story and sandbox arrive in P1. */
+type Theme = 'light' | 'dark';
+
+function initialTheme(): Theme {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function App() {
-  const [data, setData] = useState<Results | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [st, setSt] = useState<UrlState>(() => readUrl());
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [copied, setCopied] = useState(false);
+  const memo = useMemoData();
 
   useEffect(() => {
-    fetch('/data/results.json')
-      .then((r) => r.json())
-      .then((j) => setData(resultsSchema.parse(j)))
-      .catch((e: unknown) => setError(String(e)));
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const onPop = () => setSt(readUrl());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  if (error) return <p>Could not load results: {error}</p>;
-  if (!data) return <p>Loading…</p>;
-  const { card1, card3, card4 } = data.story;
+  /** Tab changes push history (Back works); everything else replaces it. */
+  const update = useCallback((patch: Partial<UrlState>) => {
+    setSt((prev) => {
+      const next = { ...prev, ...patch };
+      writeUrl(next, patch.view === undefined || patch.view === prev.view);
+      return next;
+    });
+  }, []);
+
+  const go = (view: View) => {
+    update({ view });
+    window.scrollTo({ top: 0 });
+  };
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    setTheme(next);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.prompt('Copy this link', window.location.href);
+    }
+  };
+
+  useEffect(() => {
+    const titles: Record<View, string> = {
+      story: 'Overclaim · claimed vs caused',
+      plan: 'Plan · Overclaim',
+      lab: 'Lab · Overclaim',
+      limits: 'Limitations · Overclaim',
+    };
+    document.title = titles[st.view];
+  }, [st.view]);
+
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 720, margin: '3rem auto', padding: '0 1rem', lineHeight: 1.5 }}>
-      <h1>Overclaim</h1>
-      <p>Engine preview. The story and sandbox are built in the next phase.</p>
-      <ul>
-        <li>
-          Platforms reported {usd(card1.claimed)} of digital revenue. The simulated answer key: {usd(card1.truth)}. Model 90% range:{' '}
-          {usd(card1.model.p05)} to {usd(card1.model.p95)}.
-        </li>
-        <li>
-          Capped budget move: model projects {pct(card3.deltaPct.p50)} ad-driven revenue (90% range {pct(card3.deltaPct.p05)} to{' '}
-          {pct(card3.deltaPct.p95)}). Under the simulation&rsquo;s curves: {pct(card3.truePct)}.
-        </li>
-        <li>
-          Test most worth running next: {card4.channel} geo holdout, forgoing about {usd(card4.cost)} of revenue.
-        </li>
-      </ul>
-      <p>
-        {data.scenarios.length} scenarios · {data.engine.draws} bootstrap draws each · engine {data.engine.version}
-      </p>
-    </main>
+    <div className="min-h-dvh bg-paper text-ink">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
+        Skip to content
+      </a>
+      <Header view={st.view} onView={go} theme={theme} onTheme={toggleTheme} />
+      <main id="main">
+        {st.view === 'story' && (
+          <Story story={STORY} card={st.card} onCard={(card) => update({ card })} onLab={() => go('lab')} onPlan={() => go('plan')} memo={memo?.story} />
+        )}
+        {st.view === 'plan' && (
+          <Plan
+            scenario={st.s}
+            calibrated={st.cal}
+            budgetPct={st.b}
+            shifts={st.a}
+            onChange={(p) => update({ ...p })}
+          />
+        )}
+        {st.view === 'lab' && <Lab scenario={st.s} calibrated={st.cal} onChange={(p) => update({ ...p })} />}
+        {st.view === 'limits' && <Limitations onView={go} />}
+      </main>
+      <footer className="border-t border-rule">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4 text-[12.5px] text-muted">
+          <span>All brands are simulated. Ranges are bootstrap 90% intervals.</span>
+          <button onClick={copyLink} className="t-ui ml-auto min-h-[36px] rounded-md border border-rule px-3 hover:border-ink hover:text-ink" aria-live="polite">
+            {copied ? 'Link copied' : 'Copy link to this view'}
+          </button>
+        </div>
+      </footer>
+    </div>
   );
 }

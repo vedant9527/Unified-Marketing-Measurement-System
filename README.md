@@ -2,7 +2,16 @@
 
 **An answer key for ad measurement.** Every ad platform grades its own homework. Overclaim checks those grades against simulated brands whose real channel effects are known, then shows where the next dollar should go and which experiment is worth running next.
 
-> Status: **engine phase (P0)**. The measurement engine, scenarios, coverage report and Python cross-check are built. The interactive story and sandbox come next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
+> Status: **story and sandbox (P1)**. The engine, a four-card phone story, a Plan tab that re-optimizes in the browser, a Lab that grades every method, and a Limitations page are built. The live AI analyst comes next. The original class project is preserved at the tag [`v0-class-project`](../../tree/v0-class-project).
+
+## The site
+
+- **Story** (phone first, about 30 seconds): what platforms claimed vs the answer key, how four methods compare on one channel, a capped budget move, and the next test worth running.
+- **Plan**: change the total budget, lock channels or set your own shifts. The optimizer re-runs in a Web Worker over the saved bootstrap draws, and the projection is shown next to what the simulation says the move would really do.
+- **Lab**: pick any of the five brands, toggle the lift test, and see each method against the answer key, the recovery scorecard and the ranked next tests.
+- **Limitations**: what the lab cannot tell you, with live coverage numbers.
+
+Every view lives in the URL (zod-validated), so **Copy link** shares the exact state. Analyst memos are written with `{{key}}` placeholders and must pass a validator (no digits, number words, unknown channels or banned wording) before the numbers are filled in.
 
 ## What it does
 
@@ -50,8 +59,10 @@ Coverage over 50 seeds per scenario is published in [docs/coverage.md](docs/cove
 ```
 packages/mmm-core/   TypeScript engine: transforms, fit, bootstrap, generator,
                      optimizer, value of information, results schema, memo validator
-scripts/             build-story.ts (results.json + drift check), coverage.ts, lint-wording.ts
-apps/web/            Vite + React app (placeholder until the story phase)
+scripts/             build-story.ts (results.json + drift check), coverage.ts,
+                     gen-narratives.ts (validated memos), lint-wording.ts
+apps/web/            Vite + React + Tailwind app: story, Plan (Web Worker optimizer),
+                     Lab, Limitations
 validation/          Python oracle (numpy/scipy, pytest): checks transforms, the
                      coefficient solve, optimizer units and the story numbers
 ```
@@ -63,19 +74,25 @@ Install dependencies, then run the checks in order:
 ```bash
 pnpm install
 pnpm -r test
-pnpm build:story
 pnpm coverage
+pnpm build:story
+pnpm gen:narratives
 uv run pytest validation/
 pnpm --filter web dev
 ```
 
 - `pnpm -r test`: engine tests, including 50-seed recovery.
 - `pnpm build:story`: rebuilds `apps/web/public/data/results.json`. Add `--check` to fail on drift.
-- `pnpm coverage`: the coverage report (about 50 seeds × 5 scenarios).
+- `pnpm coverage`: the coverage report (50 seeds × 5 scenarios, about 8 minutes). It also picks each brand's story seed.
+- `pnpm gen:narratives`: writes the analyst memos. Templates by default; if `NVIDIA_API_KEY` is set in the environment, a model may reword them, and any rewrite that fails the validator falls back to the template. Add `--check` to fail on drift.
 - `uv run pytest validation/`: the independent Python checks.
+
+## Deploy
+
+`vercel.json` builds `apps/web` from the workspace root and serves it as a static site. Import the repository in Vercel with the root directory left at the repository root; no environment variables are needed.
 
 ## Limits
 
-The answer key exists only for simulated brands. On real data, an MMM shows patterns in spend and revenue, not proof that one moved the other; lift tests are what anchor it.
+The answer key exists only for simulated brands. On real data, an MMM shows patterns in spend and revenue, not proof that one moved the other; lift tests are what anchor it. The full list is in [docs/limitations.md](docs/limitations.md) and on the site's Limitations page.
 
 Built by Vedant Chawardol.

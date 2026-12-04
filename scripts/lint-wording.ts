@@ -14,7 +14,7 @@ const EXEMPT = new Set([
   // feeds banned words to the memo validator on purpose
   'packages/mmm-core/test/payload.test.ts',
 ]);
-const LIMITATIONS = ['docs/limitations.md', 'apps/web/src/pages/Limitations.tsx'];
+const LIMITATIONS = ['docs/limitations.md', 'apps/web/src/views/Limitations.tsx'];
 
 function walk(p: string, out: string[]): void {
   const st = statSync(p, { throwIfNoEntry: false });

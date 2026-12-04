@@ -1,0 +1,67 @@
+/// <reference lib="webworker" />
+import { budgetBounds, optimize, simulate, type DrawCurves } from '@overclaim/mmm-core/optimize';
+
+export type WorkerRequest =
+  | { id: number; type: 'plan'; scenario: string; calibrated: boolean; totalPct: number; frozen: boolean[]; shifts: number[] | null }
+  | { id: number; type: 'cancel' };
+
+export interface PlanReply {
+  id: number;
+  type: 'result';
+  x0: number[];
+  plan: number[];
+  lo: number[];
+  hi: number[];
+  total: number;
+  move: ReturnType<typeof simulate>;
+}
+
+export type WorkerReply = PlanReply | { id: number; type: 'error'; message: string } | { id: number; type: 'progress'; stage: string };
+
+interface DrawsFile {
+  x0: number[];
+  uncalibrated: number[][][];
+  calibrated: number[][][];
+}
+
+const cache = new Map<string, Promise<DrawsFile>>();
+const load = (s: string) => {
+  if (!cache.has(s)) cache.set(s, fetch(`/data/draws/${s}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`draws ${r.status}`)))));
+  return cache.get(s)!;
+};
+const toCurves = (d: number[][][]): DrawCurves[] => d.map((draw) => draw.map(([beta, theta, K, s]) => ({ beta, theta, K, s })));
+
+let latest = 0;
+
+self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
+  const msg = e.data;
+  if (msg.type === 'cancel') {
+    latest = msg.id;
+    return;
+  }
+  latest = msg.id;
+  try {
+    (self as unknown as Worker).postMessage({ id: msg.id, type: 'progress', stage: 'loading draws' } satisfies WorkerReply);
+    const file = await load(msg.scenario);
+    if (msg.id !== latest) return;
+    const curves = toCurves(msg.calibrated ? file.calibrated : file.uncalibrated);
+    const x0 = file.x0;
+    const W0 = x0.reduce((a, b) => a + b, 0);
+    const bounds = budgetBounds(x0, (W0 * msg.totalPct) / 100, msg.frozen);
+    let plan: number[];
+    if (msg.shifts) {
+      // the visitor's own shifts, rescaled so the total matches the budget
+      const raw = x0.map((v, c) => (msg.frozen[c] ? v : v * (1 + (msg.shifts![c] ?? 0) / 100)));
+      const free = raw.reduce((a, v, c) => a + (msg.frozen[c] ? 0 : v), 0);
+      const target = bounds.total - x0.reduce((a, v, c) => a + (msg.frozen[c] ? v : 0), 0);
+      plan = raw.map((v, c) => (msg.frozen[c] ? v : free > 0 ? (v * target) / free : v));
+    } else {
+      plan = optimize(curves, bounds);
+    }
+    const move = simulate(curves, x0, plan);
+    if (msg.id !== latest) return;
+    (self as unknown as Worker).postMessage({ id: msg.id, type: 'result', x0, plan, lo: bounds.lo, hi: bounds.hi, total: bounds.total, move } satisfies WorkerReply);
+  } catch (err) {
+    (self as unknown as Worker).postMessage({ id: msg.id, type: 'error', message: String(err) } satisfies WorkerReply);
+  }
+};

@@ -316,21 +316,27 @@ export class FitContext {
     return err / cnt;
   }
 
-  /** Mean relative gap between the model's implied lift and each measured lift. */
-  calibrationError(sol: CoefSolution): number {
+  /**
+   * Lift-calibration error in holdout-error units: mean squared gap between
+   * the model-implied and measured lift, in the readout's standard errors,
+   * times the holdout MAPE. A gap within the test's own noise costs little;
+   * a gap of two standard errors costs twice the holdout error.
+   */
+  calibrationError(sol: CoefSolution, mape: number): number {
     if (this.liftTests.length === 0) return 0;
-    let e = 0;
+    let z2 = 0;
     for (const test of this.liftTests) {
       const pred = sol.beta[test.channel] * this.testExposure(test, this.hyper[test.channel]);
-      e += Math.abs(pred - test.incremental) / Math.max(Math.abs(test.incremental), 1e-9);
+      const se = Math.max((test.hi - test.lo) / Z90_WIDTH, 1e-9);
+      z2 += ((pred - test.incremental) / se) ** 2;
     }
-    return e / this.liftTests.length;
+    return mape * (z2 / this.liftTests.length);
   }
 
   score(): { score: number; mape: number; cal: number; sol: CoefSolution } {
     const mape = this.holdoutMape();
     const sol = this.solve(-1);
-    const cal = this.calibrationError(sol);
+    const cal = this.calibrationError(sol, mape);
     return { score: mape + CAL_WEIGHT * cal, mape, cal, sol };
   }
 }

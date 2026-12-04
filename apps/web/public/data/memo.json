@@ -1,0 +1,195 @@
+{
+ "generatedWith": "templates",
+ "story": {
+  "card1": "Each platform counts every sale its ads touched, including sales that would have happened anyway, so the claims add up to more than the ads delivered. The model only sees 104 weeks of spend and revenue, never the answer key, and its range still contains it.",
+  "card2": "Platform and last-click credit for Search sit far above the answer key of $1.66 per dollar. The model alone gives a wide range. With a lift test added it tightens to $0.77 to $1.73, which contains the key.",
+  "card3": "The plan moves spend toward channels with room to grow and away from saturated ones; 81% of bootstrap draws show a gain. The projection runs ahead of the simulated result. That is typical: an optimizer favors the plans its model is most optimistic about, which is why each move is capped.",
+  "card4": "The test most worth running next is a Radio geo holdout. It gives up about $723 of revenue in the holdout regions, and it is expected to improve the next budget decision by about $7K."
+ },
+ "scenarios": {
+  "clean-room": {
+   "uncalibrated": {
+    "summary": "Without a lift test, the model misses held-out weeks by 1% on average. Platforms claimed $1.81M for the digital channels; the answer key is $1.23M. The model's range of $558K to $1.41M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.78 back per dollar; the answer key is $0.89. The model's range is $0.00 to $4.17, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward TV (+30%) and away from Social (−30%), holding the total. The model projects +5.3% (range +0.8% to +12%; 96% of bootstrap draws show a gain). Under the simulation's curves the move gives +1.2%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Print geo holdout ranks first. It gives up about $982 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $10K in this fit."
+     }
+    ]
+   },
+   "calibrated": {
+    "summary": "With the lift test included, the model misses held-out weeks by 1% on average. Platforms claimed $1.81M for the digital channels; the answer key is $1.23M. The model's range of $555K to $1.44M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.78 back per dollar; the answer key is $0.89. The model's range is $0.00 to $3.98, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward TV (+30%) and away from Radio (−30%), holding the total. The model projects +3.8% (range −0.8% to +10%; 92% of bootstrap draws show a gain). Under the simulation's curves the move gives +1.5%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Print geo holdout ranks first. It gives up about $1K of revenue in the holdout regions, and its expected improvement to the next budget decision is about $10K in this fit."
+     }
+    ]
+   }
+  },
+  "brand-harvest": {
+   "uncalibrated": {
+    "summary": "Without a lift test, the model misses held-out weeks by 2% on average. Platforms claimed $2.43M for the digital channels; the answer key is $1.23M. The model's range of $351K to $1.68M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Search. Its platform reports $3.69 back per dollar; the answer key is $1.66. The model's range is $0.00 to $2.82, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward TV (+30%) and away from Print (−30%), holding the total. The model projects +7.4% (range −4.5% to +20%; 82% of bootstrap draws show a gain). Under the simulation's curves the move gives +0.7%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Display geo holdout ranks first. It gives up about $2K of revenue in the holdout regions, and its expected improvement to the next budget decision is about $7K in this fit."
+     }
+    ]
+   },
+   "calibrated": {
+    "summary": "With the lift test included, the model misses held-out weeks by 2% on average. Platforms claimed $2.43M for the digital channels; the answer key is $1.23M. The model's range of $501K to $1.58M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Search. Its platform reports $3.69 back per dollar; the answer key is $1.66. The model's range is $0.77 to $1.73, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward TV (+30%) and away from Print (−30%), holding the total. The model projects +7.3% (range −5.4% to +19%; 81% of bootstrap draws show a gain). Under the simulation's curves the move gives +0.7%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Radio geo holdout ranks first. It gives up about $723 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $7K in this fit."
+     }
+    ]
+   }
+  },
+  "slow-burn": {
+   "uncalibrated": {
+    "summary": "Without a lift test, the model misses held-out weeks by 2% on average. Platforms claimed $1.87M for the digital channels; the answer key is $1.23M. The model's range of $517K to $2.24M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.63 back per dollar; the answer key is $0.83. The model's range is $0.00 to $3.50, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Print (+30%) and away from Display (−30%), holding the total. The model projects +4.9% (range −8.5% to +18%; 73% of bootstrap draws show a gain). Under the simulation's curves the move gives +2.6%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Display geo holdout ranks first. It gives up about $429 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $34K in this fit."
+     }
+    ]
+   },
+   "calibrated": {
+    "summary": "With the lift test included, the model misses held-out weeks by 2% on average. Platforms claimed $1.87M for the digital channels; the answer key is $1.23M. The model's range of $480K to $2.14M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.63 back per dollar; the answer key is $0.83. The model's range is $0.00 to $3.28, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Print (+30%) and away from Display (−30%), holding the total. The model projects +3.5% (range −2.6% to +20%; 80% of bootstrap draws show a gain). Under the simulation's curves the move gives +2.5%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Search geo holdout ranks first. It gives up about $3K of revenue in the holdout regions, and its expected improvement to the next budget decision is about $27K in this fit."
+     }
+    ]
+   }
+  },
+  "twins": {
+   "uncalibrated": {
+    "summary": "Without a lift test, the model misses held-out weeks by 1% on average. Platforms claimed $1.86M for the digital channels; the answer key is $1.23M. The model's range of $715K to $1.86M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.69 back per dollar; the answer key is $0.88. The model's range is $0.00 to $3.08, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Social (+26%) and away from Radio (−30%), holding the total. The model projects +3.3% (range −2% to +9.2%; 85% of bootstrap draws show a gain). Under the simulation's curves the move gives +4.3%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Display geo holdout ranks first. It gives up about $813 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $16K in this fit."
+     },
+     {
+      "question": "Why are some channels flagged together?",
+      "answer": "TV and Radio moved together in the data, so the model cannot tell their effects apart. Read their combined credit, not the split. A test on either channel would separate them."
+     }
+    ]
+   },
+   "calibrated": {
+    "summary": "With the lift test included, the model misses held-out weeks by 1% on average. Platforms claimed $1.86M for the digital channels; the answer key is $1.23M. The model's range of $670K to $2.09M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.69 back per dollar; the answer key is $0.88. The model's range is $0.00 to $3.41, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Social (+30%) and away from Radio (−30%), holding the total. The model projects +3.1% (range −2.9% to +11%; 83% of bootstrap draws show a gain). Under the simulation's curves the move gives +3.4%."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Display geo holdout ranks first. It gives up about $986 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $13K in this fit."
+     }
+    ]
+   }
+  },
+  "demand-mirage": {
+   "uncalibrated": {
+    "summary": "Without a lift test, the model misses held-out weeks by 7% on average. Platforms claimed $1.89M for the digital channels; the answer key is $1.23M. The model's range of $1.78M to $7.13M misses it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.68 back per dollar; the answer key is $0.86. The model's range is $0.00 to $14.78, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Search (+30%) and away from TV (−30%), holding the total. The model projects +29% (range +9.5% to +50%; every bootstrap draw shows a gain). Under the simulation's curves the move gives −8.5%, a loss: the model is misled here, which the Limitations page explains."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Print geo holdout ranks first. It gives up about $315 of revenue in the holdout regions, and its expected improvement to the next budget decision is about $9K in this fit."
+     }
+    ]
+   },
+   "calibrated": {
+    "summary": "With the lift test included, the model misses held-out weeks by 11% on average. Platforms claimed $1.89M for the digital channels; the answer key is $1.23M. The model's range of $580K to $7.03M contains it.",
+    "chips": [
+     {
+      "question": "Which channel is most over-credited?",
+      "answer": "Display. Its platform reports $1.68 back per dollar; the answer key is $0.86. The model's range is $0.00 to $25.92, which contains the key."
+     },
+     {
+      "question": "What should change in the budget?",
+      "answer": "Move toward Radio (+29%) and away from TV (−30%), holding the total. The model projects +17% (range +1.5% to +36%; every bootstrap draw shows a gain). Under the simulation's curves the move gives −1.5%, a loss: the model is misled here, which the Limitations page explains."
+     },
+     {
+      "question": "Which test should run next?",
+      "answer": "A Print geo holdout ranks first. It gives up almost no revenue, because the model credits Print with very little, and its expected improvement to the next budget decision is about $19K in this fit."
+     }
+    ]
+   }
+  }
+ }
+}

@@ -49,12 +49,15 @@ export function quantile(xs: ArrayLike<number>, q: number): number {
 
 export interface Interval {
   p05: number;
+  p25: number;
   p50: number;
+  p75: number;
   p95: number;
 }
 
+/** 90% range (p05-p95) with the inner 50% range (p25-p75) and the median. */
 export function interval(xs: ArrayLike<number>): Interval {
-  return { p05: quantile(xs, 0.05), p50: quantile(xs, 0.5), p95: quantile(xs, 0.95) };
+  return { p05: quantile(xs, 0.05), p25: quantile(xs, 0.25), p50: quantile(xs, 0.5), p75: quantile(xs, 0.75), p95: quantile(xs, 0.95) };
 }
 
 /** Round to n significant digits so build output is stable across machines. */
