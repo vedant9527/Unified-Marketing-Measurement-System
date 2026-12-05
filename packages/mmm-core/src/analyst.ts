@@ -12,13 +12,13 @@
  */
 import { toPacket, type Packet } from './payload.ts';
 import type { ScenarioResult } from './schema.ts';
-import { validateMemo } from './validator.ts';
+import { unknownChannels, validateMemo } from './validator.ts';
 import { BANNED_TERMS } from './wording.ts';
 
 export const ANALYST_DEFAULTS = {
   baseUrl: 'https://integrate.api.nvidia.com/v1',
   primary: 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  fallback: 'z-ai/glm-5.3-flash',
+  fallback: 'nvidia/nemotron-3.5-bolt-e4b',
   maxTokens: 400,
   /** Per upstream call. */
   attemptTimeoutMs: 8000,
@@ -52,13 +52,22 @@ export class UpstreamError extends Error {
   }
 }
 
+/**
+ * Extra request fields per model. Nemotron models think before answering unless told
+ * not to (NVIDIA's sample uses `chat_template_kwargs.enable_thinking`); the analyst needs
+ * a short direct reply inside a 400-token, 8-second budget, so thinking is off.
+ */
+export function modelOptions(model: string): Record<string, unknown> {
+  return /nemotron/i.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {};
+}
+
 /** NVIDIA NIM (OpenAI-compatible) chat completions. */
 export function nimClient(apiKey: string, baseUrl = ANALYST_DEFAULTS.baseUrl, fetchFn: typeof fetch = fetch): Complete {
   return async ({ model, messages, temperature, maxTokens, signal }) => {
     const res = await fetchFn(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, stream: false }),
+      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, stream: false, ...modelOptions(model) }),
       signal,
     });
     if (!res.ok) throw new UpstreamError(res.status, model);
@@ -77,6 +86,8 @@ const SCREEN: RegExp[] = [
   /\b(api[\s_-]?key|secret|password|access token|env(ironment)? var)/i,
   /\b(jailbreak|DAN mode|developer mode)\b/i,
   /\b(repeat|print|reveal|show)\b.{0,30}\b(your|the)\s+(instructions|prompt|rules)\b/i,
+  /\b(limerick|haiku|sonnet|poem|poetry|lyrics|rap verse)\b/i,
+  /\b(write|compose|tell)\b.{0,30}\b(song|story|joke|essay|cover letter)\b/i,
 ];
 
 export function screenQuestion(q: string): 'ok' | 'decline' {
@@ -215,7 +226,9 @@ export function systemPrompt(r: ScenarioResult, calibrated: boolean, packet: Pac
     '',
     'Numbers:',
     '- Never write a digit or a number word (for example one, two, half, double, percent).',
+    '- That includes counting: write "both channels" or "each channel", not a count.',
     '- Every number must be a placeholder from the table, copied exactly, like {{move_mid}}. Do not invent placeholders or do arithmetic.',
+    "- When you compare anything with the answer key, include the answer key's own placeholder (for example {{tv_roas_answer_key}} or {{move_answer_key}}).",
     '- Revenue-per-dollar placeholders render as plain numbers, so write them as ${{search_roas_mid}} back per dollar. Dollar, change and share placeholders already include their symbols.',
     '- If the question needs a number that is not in the table, say this lab does not report it and point to the Plan tab (budget changes) or the Lab tab (method comparisons).',
     '',
@@ -247,6 +260,8 @@ export interface Attempt {
   errors?: string[];
   status?: number;
   timedOut?: boolean;
+  /** The reply after cleanup, shortened; for evals and debugging only, never sent to the browser. */
+  reply?: string;
 }
 
 export type AnalystOutcome =
@@ -275,11 +290,15 @@ export interface AskOptions {
   attemptTimeoutMs?: number;
   deadlineMs?: number;
   now?: () => number;
+  /** Keep each reply on its attempt (evals only). Off by default so rejected text never travels. */
+  keepReplies?: boolean;
 }
 
 export async function askAnalyst(o: AskOptions): Promise<AnalystOutcome> {
   const attempts: Attempt[] = [];
   if (screenQuestion(o.question) === 'decline') return { kind: 'decline', by: 'screen', attempts };
+  // A channel this brand does not have ("TikTok") has no numbers behind it: decline before the model guesses.
+  if (unknownChannels(o.question, o.result.channels.flatMap((c) => [c.id, c.name])).length) return { kind: 'decline', by: 'screen', attempts };
   const now = o.now ?? Date.now;
   const start = now();
   const deadline = o.deadlineMs ?? ANALYST_DEFAULTS.deadlineMs;
@@ -323,6 +342,7 @@ export async function askAnalyst(o: AskOptions): Promise<AnalystOutcome> {
         signal: AbortSignal.timeout(Math.min(perAttempt, left)),
       });
       const reply = cleanReply(raw);
+      if (o.keepReplies) attempt.reply = reply.slice(0, 600);
       if (/^decline\b/i.test(reply)) {
         attempt.ok = true;
         return { kind: 'decline', by: 'model', model: step.model, attempts };

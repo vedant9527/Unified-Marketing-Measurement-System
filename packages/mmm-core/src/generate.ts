@@ -115,7 +115,7 @@ const SPECS: Record<ScenarioId, ScenarioSpec> = {
   },
   'slow-burn': {
     name: 'Slow Burn',
-    blurb: 'TV builds slowly and peaks about three weeks after airing. Last-click gives it nothing.',
+    blurb: 'TV builds slowly and peaks a few weeks after airing. Last-click gives it nothing.',
     flaws: [...MISSPEC_FLAWS, 'TV’s effect peaks in week three, a shape geometric decay cannot draw'],
     modelForm: false,
     slowTv: true,
@@ -126,7 +126,7 @@ const SPECS: Record<ScenarioId, ScenarioSpec> = {
   },
   twins: {
     name: 'Twins',
-    blurb: 'TV and Radio are always bought together, so the data cannot tell them apart until one is tested on its own.',
+    blurb: 'TV and Radio are always bought together, so the data cannot tell them apart until either is tested on its own.',
     flaws: [...MISSPEC_FLAWS, 'TV and Radio spend move together (correlation about 0.9)'],
     modelForm: false,
     slowTv: false,

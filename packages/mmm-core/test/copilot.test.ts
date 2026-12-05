@@ -137,3 +137,16 @@ describe('model replies', () => {
     expect(await res.json()).toMatchObject({ source: 'live', kind: 'proposal', args: { rebalance_to: 'display' } });
   });
 });
+
+describe('channel guards from the first live eval', () => {
+  const sc = results.scenarios.find((s) => s.id === 'brand-harvest')!;
+  it('answers "none" for a platform the brand does not have, without a model call', async () => {
+    let calls = 0;
+    const out = await askCopilot({ text: 'Move 10% from TikTok to Search', channels: sc.channels, models: ['m'], complete: async () => (calls++, '') });
+    expect(out.parse).toEqual({ kind: 'none', reason: 'this brand has no TikTok channel' });
+    expect(calls).toBe(0);
+  });
+  it('rejects a proposal whose rebalance channel is also changed', () => {
+    expect(checkReallocation({ changes: [{ channel: 'search', change: 10, unit: 'pct' }], rebalance_to: 'search', total_pct: null }, sc.channels)).toBeNull();
+  });
+});

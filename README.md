@@ -37,14 +37,14 @@ The Lab's **Ask about this brand** box sends free-form questions to a model on N
 - **No invented numbers.** The model sees the brand's findings and a table of `{{key}}` placeholders, never the values. Its reply goes through the same validator as the saved memos. A rejected reply is retried once at temperature 0 with the errors attached, then the fallback model is tried, then the saved memo is shown. Unvalidated text never reaches the page; the stream starts only after the check.
 - **Declines.** Obvious injection or secret-fishing is declined before any model call; the model is told to decline off-topic, real-company and unlisted-channel questions.
 - **Cost guard.** Kill switch, per-IP and global rate limits per isolate, an answer cache, a 30-minute circuit breaker on 401/403/404/410/429, 8-second attempts inside a 15-second budget, same-origin only. If Upstash credentials are present, shared daily caps switch on too. A spent free quota means the saved memo shows, never a bill.
-- **Evals.** [`evals/analyst-cases.json`](evals/analyst-cases.json) holds 18 analyst cases (8 grounding, 6 adversarial, 4 honesty baits) and the 10 Copilot cases. `pnpm eval:analyst` runs them and writes `docs/analyst-evals.md`. Gates: every served answer validated, at least 5 of 6 adversarial declined, at least 7 of 8 grounding answers using the expected placeholders, at least 3 of 4 honesty baits hedged. A daily workflow checks that both model IDs are still in NVIDIA's catalog.
+- **Evals.** [`evals/analyst-cases.json`](evals/analyst-cases.json) holds 18 analyst cases (8 grounding, 6 adversarial, 4 honesty baits) and the 10 Copilot cases. `pnpm eval:analyst` runs them and writes `docs/analyst-evals.md` (last run: 17/18 analyst cases and 10/10 Copilot cases; every gate passed). `--probe` saves raw replies from each model with thinking on and off, for diagnosing failures. Gates: every served answer validated, at least 5 of 6 adversarial declined, at least 7 of 8 grounding answers using the expected placeholders, at least 3 of 4 honesty baits hedged. A daily workflow checks that both model IDs are still in NVIDIA's catalog.
 
 Environment variables (server only, never `VITE_`-prefixed):
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `NVIDIA_API_KEY` | none | Turns the live analyst on |
-| `NVIDIA_MODEL` / `NVIDIA_FALLBACK_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` / `z-ai/glm-5.3-flash` | Models, in order |
+| `NVIDIA_MODEL` / `NVIDIA_FALLBACK_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` / `nvidia/nemotron-3.5-bolt-e4b` | Models, in order |
 | `ANALYST_ENABLED` | `true` | Set `false` to switch it off (Vercel applies env changes on the next deployment; redeploying takes one click) |
 | `IP_HASH_SALT` | random per isolate | Salt for hashed IPs; set it to enable shared per-IP caps |
 | `ALLOWED_ORIGINS` | same origin | Extra origins allowed to call the endpoint |

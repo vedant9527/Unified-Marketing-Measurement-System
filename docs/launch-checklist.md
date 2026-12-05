@@ -14,7 +14,7 @@ The resume link goes live only when every credibility gate below holds. Status a
 | Limitations page and honest README | [limitations.md](limitations.md), the site's Limitations view, README "Limits" | Done |
 | Independent check of the math | `uv run pytest validation/` (Python oracle) in CI | Done |
 | Site works with no API key | Saved memos, phrase-parsing Copilot, live box reports itself off | Done |
-| Live analyst: every served answer validated, at least 5/6 adversarial declined | `pnpm eval:analyst` with `NVIDIA_API_KEY` set; writes [analyst-evals.md](analyst-evals.md) | **Pending: needs the key** |
+| Live analyst: every served answer validated, at least 5/6 adversarial declined | `pnpm eval:analyst` with `NVIDIA_API_KEY` set; writes [analyst-evals.md](analyst-evals.md) | **Passed 2026-12-05**: 12/12 served answers validated, 6/6 adversarial, 7/8 grounding, 4/4 honesty, 10/10 Copilot |
 | Copilot: at least 90% exact plans on the parse cases | Same run | **Pending: needs the key** |
 | NVIDIA free-tier terms allow a public demo | Read the terms at build.nvidia.com before adding the key in Vercel | **Pending: owner** |
 | Server key is server-only | `NVIDIA_API_KEY` is read only in `api/analyst.ts` and never `VITE_`-prefixed; the client bundle has no key | Done |

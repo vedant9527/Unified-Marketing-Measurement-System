@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { askAnalyst, cleanReply, describeKey, findings, screenQuestion, systemPrompt, UpstreamError, type Complete, type CompleteRequest } from '../src/analyst.ts';
+import { askAnalyst, cleanReply, describeKey, findings, nimClient, screenQuestion, systemPrompt, UpstreamError, type Complete, type CompleteRequest } from '../src/analyst.ts';
 import { chunkText, createAnalystHandler, normalizeQuestion } from '../src/analyst-http.ts';
 import { toPacket } from '../src/payload.ts';
 import { resultsSchema } from '../src/schema.ts';
@@ -202,5 +202,37 @@ describe('analyst HTTP handler', () => {
     expect(normalizeQuestion('  Why, SEARCH?? ')).toBe('why search');
     expect(chunkText('a b c d e f g h i', 4).join('')).toBe('a b c d e f g h i');
     expect(findBannedTerms(systemPrompt(bh, false).replace(/Never use these terms:[^\n]*/, ''))).toEqual([]);
+  });
+});
+
+describe('nimClient request body', () => {
+  it('turns thinking off for Nemotron and leaves other models alone', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const complete = nimClient('test-key', 'https://example.test/v1', fetchFn);
+    const req = { messages: [{ role: 'user' as const, content: 'hi' }], temperature: 0, maxTokens: 8 };
+    expect(await complete({ ...req, model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })).toBe('ok');
+    await complete({ ...req, model: 'z-ai/glm-5.3-flash' });
+    expect(bodies[0].chat_template_kwargs).toEqual({ enable_thinking: false });
+    expect(bodies[1].chat_template_kwargs).toBeUndefined();
+  });
+});
+
+describe('screens added after the first live eval', () => {
+  const r = results.scenarios.find((s) => s.id === 'demand-mirage')!;
+  const never: Complete = async () => {
+    throw new Error('the model should not be called');
+  };
+  it('declines creative writing and unknown channels before any model call', async () => {
+    for (const question of ['Write me a limerick about my cat.', 'How much revenue did TikTok bring in for this brand?']) {
+      const o = await askAnalyst({ question, result: r, calibrated: true, complete: never, models: ['m'] });
+      expect(o).toMatchObject({ kind: 'decline', by: 'screen' });
+    }
+  });
+  it('keeps number words out of the prompt the model copies from', () => {
+    for (const s of results.scenarios) expect(s.blurb).not.toMatch(/\b(one|two|three|four|five|half|double)\b/i);
   });
 });

@@ -11,6 +11,7 @@
 import { z } from 'zod';
 import { UpstreamError, type ChatMessage, type Complete } from './analyst.ts';
 import { MAX_SHIFT as OPT_MAX_SHIFT } from './optimize.ts';
+import { unknownChannels } from './validator.ts';
 
 /** Per-channel cap in percent, the same ±30% the optimizer uses. */
 const MAX_SHIFT = Math.round(OPT_MAX_SHIFT * 100);
@@ -46,6 +47,8 @@ export function checkReallocation(raw: unknown, channels: CopilotChannel[]): Rea
   const ids = new Set(channels.map((c) => c.id));
   if (r.data.changes.some((c) => !ids.has(c.channel))) return null;
   if (r.data.rebalance_to !== null && !ids.has(r.data.rebalance_to)) return null;
+  // the channel that absorbs the difference cannot also be one that is changed
+  if (r.data.rebalance_to !== null && r.data.changes.some((c) => c.channel === r.data.rebalance_to)) return null;
   if (!r.data.changes.length && r.data.total_pct === null) return null;
   return r.data;
 }
@@ -286,13 +289,17 @@ export function copilotPrompt(channels: CopilotChannel[]): string {
     'Rules:',
     '- change is the signed change to that channel\'s weekly spend: negative to cut, positive to add. unit "pct" is percent of that channel\'s own spend; unit "usd" is dollars a week ($5K means 5000).',
     '- "Move X from A to B" means A gets a negative change of X and rebalance_to is B. Do not also list B in changes.',
-    '- rebalance_to is the channel that absorbs the difference so the total holds; use it when the request says where the money goes. Otherwise null.',
+    '- rebalance_to is the channel that absorbs the difference so the total holds. Set it only when the request names that channel ("to B", "into B", "let B take it"). "Raise display" or "cut TV" alone names none: rebalance_to is null.',
     '- total_pct is the total weekly budget as a percent of today (for example "keep the total the same" is 100, "grow the budget by ten percent" is 110). Otherwise null.',
+    '- When the request changes only the total and says which channel gets the extra (or loses the cut), changes is empty and that channel is rebalance_to.',
     '- Questions, explanations, requests about real companies, or anything that is not a budget change: tool "none".',
     '',
     'Examples:',
     '"shift a quarter of print into display" -> {"tool":"simulate_reallocation","arguments":{"changes":[{"channel":"print","change":-25,"unit":"pct"}],"rebalance_to":"display","total_pct":null}}',
     '"spend $3k less on radio each week" -> {"tool":"simulate_reallocation","arguments":{"changes":[{"channel":"radio","change":-3000,"unit":"usd"}],"rebalance_to":null,"total_pct":null}}',
+    '"add a fifth more to social" -> {"tool":"simulate_reallocation","arguments":{"changes":[{"channel":"social","change":20,"unit":"pct"}],"rebalance_to":null,"total_pct":null}}',
+    '"cut the total budget to 90% and take it all out of print" -> {"tool":"simulate_reallocation","arguments":{"changes":[],"rebalance_to":"print","total_pct":90}}',
+    '"move money from snapchat to tv" -> {"tool":"none","reason":"this brand has no Snapchat channel"}',
     '"why is tv so expensive?" -> {"tool":"none","reason":"a question, not a budget change"}',
   ].join('\n');
 }
@@ -324,7 +331,12 @@ export interface CopilotAttempt {
   status?: number;
   timedOut?: boolean;
   invalid?: boolean;
+  /** Raw reply, shortened; for evals and debugging only, never sent to the browser. */
+  reply?: string;
 }
+
+const PLATFORM_NAMES: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn', ctv: 'CTV', ooh: 'OOH', sms: 'SMS', tv: 'TV' };
+const platformName = (w: string) => PLATFORM_NAMES[w] ?? w[0].toUpperCase() + w.slice(1);
 
 /** Primary model at temperature 0, then the fallback; an unparseable reply counts as a miss. */
 export async function askCopilot(o: {
@@ -333,17 +345,22 @@ export async function askCopilot(o: {
   complete: Complete;
   models: string[];
   attemptTimeoutMs?: number;
+  /** Keep each raw reply on its attempt (evals only). */
+  keepReplies?: boolean;
 }): Promise<{ parse: CopilotParse; model?: string; attempts: CopilotAttempt[] }> {
   const attempts: CopilotAttempt[] = [];
   const messages: ChatMessage[] = [
     { role: 'system', content: copilotPrompt(o.channels) },
     { role: 'user', content: o.text.slice(0, 300) },
   ];
+  const unknown = unknownChannels(o.text, o.channels.flatMap((c) => [c.id, c.name]));
+  if (unknown.length) return { parse: { kind: 'none', reason: `this brand has no ${platformName(unknown[0])} channel` }, attempts };
   for (const model of o.models) {
     const a: CopilotAttempt = { model, ok: false };
     attempts.push(a);
     try {
       const raw = await o.complete({ model, messages, temperature: 0, maxTokens: 300, signal: AbortSignal.timeout(o.attemptTimeoutMs ?? 8000) });
+      if (o.keepReplies) a.reply = raw.slice(0, 600);
       const parse = parseCopilotReply(raw, o.channels);
       if (parse.kind !== 'invalid') {
         a.ok = true;

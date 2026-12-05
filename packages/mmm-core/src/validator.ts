@@ -9,6 +9,12 @@ export const CHANNEL_VOCAB = [
   'audio', 'streaming', 'programmatic', 'sms', 'direct mail',
 ];
 
+/** Channel or platform words in `text` that are not one of `names` (ids or display names). */
+export function unknownChannels(text: string, names: string[]): string[] {
+  const allowed = new Set(names.map((n) => n.toLowerCase()));
+  return CHANNEL_VOCAB.filter((w) => !allowed.has(w) && new RegExp(`\\b${w.replace(' ', '\\s+')}\\b`, 'i').test(text));
+}
+
 const NUMBER_WORDS =
   /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion|half|halves|quarter|double|doubled|triple|tripled|twice|dozen|percent|percentage)\b/gi;
 

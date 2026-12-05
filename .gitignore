@@ -9,3 +9,5 @@ __pycache__/
 .env
 .env.*
 !.env.example
+evals/probe-output.json
+evals/last-run.json
