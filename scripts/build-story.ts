@@ -126,12 +126,43 @@ const outputs: Record<string, string> = {
   [join(FIXTURE_DIR, `${s.id}-answer-key.json`)]: JSON.stringify(answerKey, null, 1) + '\n',
 };
 
+// oracle.json keeps full float precision, and the last bits of Math.exp/pow can
+// differ between CPUs (CI runs on Linux x64). The Python oracle compares it to
+// 1e-9, so the drift check uses the same relative tolerance for that file only.
+const FLOAT_TOLERANT = new Set([join(FIXTURE_DIR, 'oracle.json')]);
+const REL_TOL = 1e-9;
+function maxRelDiff(a: unknown, b: unknown): number {
+  if (typeof a === 'number' && typeof b === 'number') {
+    if (a === b) return 0;
+    return Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), 1e-12);
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return Infinity;
+    return a.reduce((m: number, x, i) => Math.max(m, maxRelDiff(x, b[i])), 0);
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    if (ka.join() !== kb.join()) return Infinity;
+    return ka.reduce((m, k) => Math.max(m, maxRelDiff((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])), 0);
+  }
+  return a === b ? 0 : Infinity;
+}
+
 let drift = 0;
 for (const [path, content] of Object.entries(outputs)) {
   const rel = relative(ROOT, path);
   if (check) {
     const current = existsSync(path) ? readFileSync(path, 'utf8') : '';
-    if (current !== content) {
+    if (current !== content && FLOAT_TOLERANT.has(path) && current) {
+      const d = maxRelDiff(JSON.parse(current), JSON.parse(content));
+      if (d <= REL_TOL) {
+        console.error(`ok: ${rel} (float noise, max relative diff ${d.toExponential(1)})`);
+        continue;
+      }
+      console.error(`DRIFT: ${rel} max relative diff ${d === Infinity ? 'structural' : d.toExponential(1)} exceeds ${REL_TOL}`);
+      drift++;
+    } else if (current !== content) {
       console.error(`DRIFT: ${rel} differs from a fresh seeded build`);
       drift++;
     } else console.error(`ok: ${rel}`);
