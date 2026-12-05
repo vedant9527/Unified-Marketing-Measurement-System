@@ -15,10 +15,17 @@ import { createAnalystHandler } from '../packages/mmm-core/src/analyst-http.ts';
 import type { Results } from '../packages/mmm-core/src/schema.ts';
 import results from '../apps/web/public/data/results.json' with { type: 'json' };
 
-export const config = { runtime: 'edge' };
+// The runtime line (`export const config = { runtime: 'edge' }`) is appended
+// verbatim by scripts/build-edge.ts: Vercel detects it only as that literal,
+// and minifying would rename it.
 
 const handler = createAnalystHandler({ results: results as unknown as Results, env: process.env });
 
-export default function analyst(req: Request): Promise<Response> {
+// Named Web handlers: Vercel calls these with a Request on both the Edge and
+// Node runtimes (a default export that returns a Response hangs on Node).
+export function GET(req: Request): Promise<Response> {
+  return handler(req);
+}
+export function POST(req: Request): Promise<Response> {
   return handler(req);
 }
