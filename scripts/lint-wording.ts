@@ -10,6 +10,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.vercel', 'fixtures']);
 /** Files allowed to contain banned terms: the term list itself and the Limitations page. */
 const EXEMPT = new Set([
   'packages/mmm-core/src/wording.ts',
+  'api/analyst.js', // generated bundle; includes wording.ts's banned-term list
   'scripts/lint-wording.ts',
   // feeds banned words to the memo validator on purpose
   'packages/mmm-core/test/payload.test.ts',

@@ -19,11 +19,13 @@ jobs:
       - name: Typecheck
         run: pnpm -r typecheck && pnpm typecheck
       - name: Lint
-        run: pnpm -r lint && pnpm exec eslint api scripts
+        run: pnpm -r lint && pnpm exec eslint server scripts
       - name: Tests (incl. 50-seed recovery and memo validator)
         run: pnpm -r test
       - name: Story numbers match results.json
         run: pnpm build:story --check
+      - name: Edge bundle (api/analyst.js) matches its source
+        run: pnpm build:edge --check
       - name: Analyst memos pass the validator and match results.json
         run: pnpm gen:narratives --check
       - name: Build web
